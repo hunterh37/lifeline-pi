@@ -65,12 +65,62 @@ No 2 kΩ? Two 1 kΩ in series work, or 2.2 kΩ (gives 3.4 V). The result must st
 
 ### Optional: buzzer and vibration motor
 
-| Part | Solder to |
-|---|---|
-| Active buzzer + / − | **D25** / GND |
-| Vibration motor | **D26** → 1 kΩ → 2N2222 base; emitter → GND; collector → motor −; motor + → 3V3; 1N4148 across the motor, stripe toward 3V3 |
+Both repeat what the blue LED shows, so the shoe works without them:
 
-There are only two GND pins and one 3V3 pin, so splice extra ground and 3V3 wires onto existing ones (twist, solder, heat-shrink) rather than stacking several wires on one pin.
+- **Motor:** buzzes in the shoe, faster as an obstacle gets closer, so the wearer feels it without looking.
+- **Buzzer:** beeps for close (danger) obstacles, during the 15 s alert countdown, and when family acknowledge an alert.
+
+The firmware already uses D25 and D26. You only need to wire them.
+
+#### Buzzer (2 wires)
+
+| Buzzer | Solder to |
+|---|---|
+| + (longer leg, or red wire) | **D25** |
+| − | GND |
+
+It must be an **active** buzzer: one that beeps when you just apply power. It usually has a sealed underside and a "+" on top. A passive buzzer (open underside, green circuit board showing) only clicks.
+
+#### Vibration motor (through a transistor)
+
+The motor draws about 60–90 mA and a pin can safely give only about 20 mA, so a transistor does the switching. Never connect the motor straight to D26.
+
+```
+                     3V3
+                      │
+              ┌───────●───────┐
+              │               │
+          motor +        1N4148 stripe (cathode) here
+          [MOTOR]           [▲]
+          motor −             │
+              │               │
+              └───────●───────┘
+                      │
+                      C
+D26 ──[1 kΩ]──●────── B   2N2222
+              │       E
+          [10 kΩ]     │
+         (optional)   │
+              │       │
+GND ──────────●───────┘
+```
+
+1. **D26** goes to a **1 kΩ** resistor, then to the transistor's **middle leg (B)**.
+2. **Right leg (C)** goes to the motor's **−** (black or blue wire).
+3. **Left leg (E)** goes to **GND**.
+4. Motor **+** (red wire) goes to **3V3**.
+5. **1N4148 diode** across the two motor wires, **stripe on the 3V3 side**. It absorbs the voltage spike when the motor switches off, which could otherwise damage the transistor. Fitted backwards, it shorts 3V3 as soon as the motor runs.
+6. **10 kΩ** from B to GND is optional. It keeps the motor from twitching while the board boots.
+
+**Transistor legs:** with the flat face toward you and the legs pointing down, the order is **E, B, C** left to right. That holds for 2N2222A / PN2222A. Others, such as the BC547, have a different order, so check its datasheet.
+
+**Motor choice:** a 3 V coin motor (flat disc) or a small 3 V motor with an off-centre weight. Anything bigger needs its own supply.
+
+#### Soldering these without a breadboard
+
+- **Build it in the wires:** solder the resistor, transistor and diode straight onto the wires, like the ECHO divider. Heat-shrink every leg so none can touch.
+- **Share 3V3:** the board has one 3V3 pin and the BMI160 already uses it. Splice the motor's + wire onto the BMI160's 3V3 wire (twist, solder, heat-shrink).
+- **Share GND:** join the buzzer −, transistor E and the optional 10 kΩ into one ground wire, and solder that to a GND pin or splice it onto an existing ground wire. Don't stack several wires on one pin.
 
 ## Tips
 
