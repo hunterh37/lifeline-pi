@@ -10,7 +10,7 @@ SSID="${WIFI_SSID:-$(ipconfig getsummary en0 | awk -F' : ' '/ SSID/{print $2}')}
 IP="$(ipconfig getifaddr en0)"
 RELAY="${RELAY_URL:-http://$IP:8000}"
 DEVICE="${DEVICE_ID:-esp32-pendant-001}"
-PORT="$(ls /dev/cu.usbserial-* /dev/cu.SLAB_USBtoUART /dev/cu.wchusbserial* 2>/dev/null | head -1)"
+PORT="$(ls /dev/cu.usbserial-* /dev/cu.SLAB_USBtoUART /dev/cu.wchusbserial* 2>/dev/null | head -1 || true)"
 
 esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
 umask 077
