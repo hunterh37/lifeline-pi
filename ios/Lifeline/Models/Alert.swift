@@ -36,6 +36,12 @@ struct LifeAlert: Codable, Identifiable, Equatable {
     var lon: Double?
     var acknowledgedBy: String?
     var resolvedNote: String?
+    /// "imu", "button", "room_sensor" or "simulated".
+    var source: String?
+    /// Fall replay summary; the frames come from APIClient.alertMotion.
+    var motion: AlertMotionSummary?
+
+    var isSimulated: Bool { source == "simulated" }
 }
 
 struct LifelineDevice: Codable, Identifiable, Equatable {
@@ -44,6 +50,7 @@ struct LifelineDevice: Codable, Identifiable, Equatable {
     let lastSeen: Date
     var batteryPct: Int?
     var online: Bool?
+    var volume: Int?
 }
 
 struct SocketEvent: Decodable {

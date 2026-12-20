@@ -28,7 +28,11 @@ final class APIClient {
     }()
 
     private func request<T: Decodable>(_ path: String, method: String = "GET", body: [String: Any]? = nil) async throws -> T {
-        var req = URLRequest(url: baseURL.appending(path: path))
+        // appending(path:) would percent-encode a "?", so the query is attached separately.
+        let parts = path.split(separator: "?", maxSplits: 1).map(String.init)
+        var comps = URLComponents(url: baseURL.appending(path: parts[0]), resolvingAgainstBaseURL: false)!
+        if parts.count == 2 { comps.percentEncodedQuery = parts[1] }
+        var req = URLRequest(url: comps.url!)
         req.httpMethod = method
         if let body {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -66,6 +70,41 @@ final class APIClient {
     func sonarReset(_ id: String) async throws { let _: OK = try await request("sonar/\(id)/reset", method: "POST", body: [:]) }
     func sonarBaseline(_ id: String) async throws { let _: OK = try await request("sonar/\(id)/baseline", method: "POST", body: [:]) }
     func sonarDemo(_ id: String) async throws { let _: OK = try await request("sonar/\(id)/demo", method: "POST", body: [:]) }
+
+    // MARK: Fall replay, demo fall
+
+    func alertMotion(_ id: String) async throws -> FallClip { try await request("alerts/\(id)/motion") }
+
+    struct DemoFall: Decodable { let ok: Bool; let deviceId: String; let alertInS: Double? }
+    /// SIMULATED fall on the relay's "demo-pendant": streams ~10 s live, then raises a fall alert.
+    func demoFall(_ direction: FallDirection, deviceID: String = "demo-pendant") async throws -> DemoFall {
+        try await request("alerts/demo-fall?direction=\(direction.rawValue)&device_id=\(deviceID)", method: "POST", body: [:])
+    }
+
+    // MARK: Device sound (buzzer volume, test beeps)
+
+    func soundSettings(_ id: String) async throws -> DeviceSoundSettings { try await request("devices/\(id)/settings") }
+    func setVolume(_ id: String, _ volume: Int) async throws -> DeviceSoundSettings {
+        try await request("devices/\(id)/volume", method: "POST", body: ["volume": volume])
+    }
+    func testSound(_ id: String) async throws -> DeviceSoundSettings {
+        try await request("devices/\(id)/test-sound", method: "POST", body: [:])
+    }
+
+    // MARK: Research stream (recorder)
+
+    var streamToken: String { UserDefaults.standard.string(forKey: "streamToken") ?? "" }
+
+    func streamDevices() async throws -> [StreamDeviceSummary] {
+        try await request(streamToken.isEmpty ? "stream/devices" : "stream/devices?token=\(streamToken)")
+    }
+
+    func streamSocketURL(_ deviceID: String) -> URL {
+        var c = URLComponents(url: baseURL.appending(path: "stream/live/\(deviceID)"), resolvingAgainstBaseURL: false)!
+        c.scheme = (c.scheme == "https") ? "wss" : "ws"
+        if !streamToken.isEmpty { c.queryItems = [URLQueryItem(name: "token", value: streamToken)] }
+        return c.url!
+    }
 
     func socketURL() -> URL {
         var c = URLComponents(url: baseURL.appending(path: "ws"), resolvingAgainstBaseURL: false)!

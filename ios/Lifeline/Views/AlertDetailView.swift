@@ -27,6 +27,12 @@ struct AlertDetailView: View {
                     .padding(.vertical, 6)
                 }
                 .listRowBackground(Brand.card)
+                if alert.kind == .fall {
+                    Section {
+                        FallReplayView(alert: alert, autoplay: false, compact: true).padding(.vertical, 6)
+                    } header: { BrandLabel(alert.isSimulated ? "How it happened · simulated" : "How it happened") }
+                    .listRowBackground(Brand.card)
+                }
                 Section {
                     LabeledContent("Device", value: alert.deviceId)
                     if let g = alert.peakG { LabeledContent("Impact", value: String(format: "%.1f g", g)) }

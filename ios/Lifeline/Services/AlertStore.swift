@@ -7,6 +7,8 @@ final class AlertStore: ObservableObject {
     @Published var devices: [LifelineDevice] = []
     @Published var connected = false
     @Published var lastError: String?
+    /// A fall alert that just arrived live: RootView shows its 3D replay on top of whatever tab is open.
+    @Published var fallToShow: String?
 
     private var socket: URLSessionWebSocketTask?
     private let api = APIClient.shared
@@ -44,6 +46,7 @@ final class AlertStore: ObservableObject {
         } else {
             alerts.insert(alert, at: 0)
             Haptics.alarm()
+            if alert.kind == .fall && alert.status == .open { fallToShow = alert.id }
         }
     }
 

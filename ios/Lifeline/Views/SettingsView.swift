@@ -5,6 +5,7 @@ struct SettingsView: View {
     @AppStorage("serverURL") private var serverURL = "http://localhost:8000"
     @AppStorage("caregiverName") private var caregiverName = "Caregiver"
     @AppStorage("speakWarnings") private var speakWarnings = true
+    @AppStorage("streamToken") private var streamToken = ""
 
     var body: some View {
         NavigationStack {
@@ -15,6 +16,8 @@ struct SettingsView: View {
                     Button("Reconnect") {
                         Task { await store.refresh(); store.connectSocket() }
                     }
+                    SecureField("Stream token (only if the relay sets LIFELINE_STREAM_TOKEN)", text: $streamToken)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
                 } header: { BrandLabel("Relay server") }
                 .listRowBackground(Brand.card)
                 Section {

@@ -47,6 +47,7 @@ def main():
     hdr = {"imu": "unknown", "accel_range_g": 16, "gyro_range_dps": 2000, "dropped": 0, "sonar": False, "boot": 0,
            "timing": "polled"}
     last_flush = time.time()
+    cfg_sent = {"line": "", "at": 0.0}
     print(f"[bridge] {port} <-> {a.server}")
 
     def send(line: str):
@@ -70,6 +71,14 @@ def main():
                 if r.get("warn"):
                     send("W " + r["warn"]["label"])
                     print(f"[bridge] BUZZ {r['warn']['label']}")
+                cfg = r.get("cfg")
+                if cfg:     # buzzer volume / test sound: "V vol test" (vol -1 = unchanged)
+                    line = f"V {cfg.get('vol', -1)} {cfg.get('test', -1)}"   # -1 = nothing to change
+                    if line != cfg_sent["line"] or time.time() - cfg_sent["at"] > 5:   # resend: device may reboot
+                        send(line)
+                        if line != cfg_sent["line"]:
+                            print(f"[bridge] sound settings {line}")
+                        cfg_sent.update(line=line, at=time.time())
             except Exception as e:
                 print(f"[bridge] relay error: {e}")
         if not batch:

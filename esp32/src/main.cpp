@@ -7,6 +7,7 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
+#include <Preferences.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <Wire.h>
@@ -54,14 +55,43 @@ static volatile bool fallPending = false;
 static volatile float fallPeak = 0;
 
 // ── Outputs ─────────────────────────────────────────────────────────────
+// Buzzer volume: the active buzzer is fed a 20 kHz PWM (above hearing) and the duty cycle sets how
+// much power it gets, so how loud it is. Set from the apps via the relay ("cfg" in stream/heartbeat
+// replies, or "V vol test" lines from the USB bridge), kept in flash. Loudness is not linear in duty
+// and varies by buzzer, so check the levels on the real part with the app's Test sound button.
+static const uint32_t BUZZER_PWM_HZ = 20000;
+static const uint8_t BUZZER_PWM_BITS = 10;
+static const uint8_t ALARM_MIN_VOLUME = 25;   // the SOS / fall countdown is never quieter than this
+static Preferences prefs;
+static uint8_t volumePct = 100;
+static int32_t lastTestSeq = -1;              // last test-sound request played (the relay only sends fresh ones)
+static volatile int16_t pendingVol = -1;      // set by the net task / serial reader, applied in loop()
+static volatile int32_t pendingTest = -1;
+static uint32_t testStart = 0, testUntil = 0;
+
+static uint32_t buzzerDuty(uint8_t pct) {
+  if (pct == 0) return 0;
+  float f = pct / 100.0f;
+  return (uint32_t)(f * f * (1u << BUZZER_PWM_BITS) + 0.5f);   // squared: closer to how loudness is heard
+}
+
+static void buzz(bool on, uint8_t pct = volumePct) { ledcWrite(PIN_BUZZER, on ? buzzerDuty(pct) : 0); }
+
 static void signal(bool on) {
   digitalWrite(PIN_LED, on);
-  digitalWrite(PIN_BUZZER, on);
+  buzz(on, max(volumePct, ALARM_MIN_VOLUME));
   digitalWrite(PIN_VIBE, on);
 }
 
 static void chime() {
-  for (int i = 0; i < 3; i++) { digitalWrite(PIN_BUZZER, HIGH); delay(80); digitalWrite(PIN_BUZZER, LOW); delay(80); }
+  for (int i = 0; i < 3; i++) { buzz(true); delay(80); buzz(false); delay(80); }
+}
+
+/** Settings from the relay: {"vol": 0-100, "test": n}. Safe to call from any task. */
+static void takeCfg(JsonVariantConst cfg) {
+  if (cfg.isNull()) return;
+  if (!cfg["vol"].isNull()) pendingVol = constrain(cfg["vol"].as<int>(), 0, 100);
+  if (!cfg["test"].isNull()) pendingTest = cfg["test"].as<int32_t>();
 }
 
 static int batteryPct() {
@@ -356,6 +386,7 @@ static void wifiEnsure() {
 //                  "F t ax ay az gx gy gz r1 r2"  (EchoStep sample, ints: mg, cdps, mm)
 // Lines to us:     "#bridge"  (bridge alive)   "<{\"id\":n,\"code\":201,\"body\":\"...\"}"  (response)
 //                  "W label"  (trip warning: buzz)
+//                  "V vol test"  (buzzer volume 0-100 and test-sound request id; -1 = no change)
 static uint32_t bridgeSeen = 0;
 static uint32_t tunnelId = 0;
 static String tunnelReply;
@@ -378,6 +409,13 @@ static void serialPoll() {
     if (line.startsWith("#bridge")) bridgeSeen = millis();
     else if (line.startsWith("<")) tunnelReply = line.substring(1);
     else if (line.startsWith("W ")) tripWarning(line.substring(2));
+    else if (line.startsWith("V ")) {            // "V vol test" from the bridge (vol -1 = unchanged)
+      int vol = -1; long test = -1;
+      if (sscanf(line.c_str() + 2, "%d %ld", &vol, &test) == 2) {
+        if (vol >= 0) pendingVol = constrain(vol, 0, 100);
+        if (test >= 0) pendingTest = test;
+      }
+    }
     line = "";
   }
 }
@@ -450,9 +488,13 @@ static void heartbeat() {
   if (b >= 0) doc["battery_pct"] = b;
   if (WiFi.status() == WL_CONNECTED) doc["wifi_rssi"] = WiFi.RSSI();
   doc["uptime_s"] = millis() / 1000;
+  doc["volume"] = volumePct;
   String body, resp;
   serializeJson(doc, body);
-  httpJson("POST", String("/devices/") + DEVICE_ID + "/heartbeat", body, resp);
+  if (httpJson("POST", String("/devices/") + DEVICE_ID + "/heartbeat", body, resp) == 200) {
+    JsonDocument r;
+    if (!deserializeJson(r, resp)) takeCfg(r["cfg"]);
+  }
 }
 
 static String alertStatus() {
@@ -621,7 +663,10 @@ static void netTask(void*) {
       if (code == 200) {
         consumeSamples(tail, n);
         JsonDocument r;
-        if (!deserializeJson(r, resp) && !r["warn"].isNull()) tripWarning(r["warn"]["label"].as<String>());
+        if (!deserializeJson(r, resp)) {
+          if (!r["warn"].isNull()) tripWarning(r["warn"]["label"].as<String>());
+          takeCfg(r["cfg"]);
+        }
       } else if (code == 401 || code == 422) {
         consumeSamples(tail, n);                 // will never succeed: don't wedge the ring
         Serial.printf("[stream] relay refused batch (%d)\n", code);
@@ -642,6 +687,29 @@ static void netTask(void*) {
       }
       consumeSamples(tail, n);
     }                                            // no link at all: the ring overflows and counts drops
+  }
+}
+
+// ── Sound settings from the apps (applied here, on the loop task, so only one task drives the buzzer) ──
+static void applySoundSettings(uint32_t now) {
+  int16_t v = pendingVol;
+  if (v >= 0) {
+    pendingVol = -1;
+    if (v != volumePct) {
+      volumePct = v;
+      prefs.putUChar("volume", volumePct);
+      Serial.printf("[sound] volume %u%%\n", volumePct);
+      lastHeartbeat = now - HEARTBEAT_MS + 1000;   // report the new level to the relay within a second
+    }
+  }
+  int32_t t = pendingTest;
+  if (t >= 0) {
+    pendingTest = -1;
+    if (t != lastTestSeq && state == State::Idle) {
+      testStart = now; testUntil = now + 900;
+      Serial.printf("[sound] test at %u%%\n", volumePct);
+    }
+    lastTestSeq = t;
   }
 }
 
@@ -670,11 +738,15 @@ static void handleButton() {
 void setup() {
   Serial.begin(115200);
   pinMode(PIN_BUTTON, INPUT_PULLUP);
-  pinMode(PIN_LED, OUTPUT); pinMode(PIN_BUZZER, OUTPUT); pinMode(PIN_VIBE, OUTPUT);
+  pinMode(PIN_LED, OUTPUT); pinMode(PIN_VIBE, OUTPUT);
+  ledcAttach(PIN_BUZZER, BUZZER_PWM_HZ, BUZZER_PWM_BITS);
+  prefs.begin("lifeline", false);
+  volumePct = prefs.getUChar("volume", 100);
   signal(false);
   imuOk = imuBegin();
   sonarBegin();
   bootId = esp_random();
+  Serial.printf("[sound] volume %u%%\n", volumePct);
   Serial.printf("\nLifeline ESP32 %s | IMU %s | sonar #1 %s #2 %s | %s | relay %s\n", DEVICE_ID,
                 imuOk ? imuName() : "NOT FOUND", sonars[0].present ? "ok" : "-", sonars[1].present ? "ok" : "-",
                 shoeMode ? "EchoStep shoe mode" : "pendant mode", RELAY_URL);
@@ -697,11 +769,19 @@ void loop() {
     fallPending = false;
   }
 
+  applySoundSettings(now);
+
   if (warnUntil && state == State::Idle) {       // trip warning: two short buzzes
     uint32_t e = now - warnStart;
     bool on = now < warnUntil && ((e < 160) || (e > 300 && e < 460));
-    digitalWrite(PIN_BUZZER, on); digitalWrite(PIN_VIBE, on);
+    buzz(on); digitalWrite(PIN_VIBE, on);
     if (now >= warnUntil) warnUntil = 0;
+  }
+
+  if (testUntil && state == State::Idle && !warnUntil) {   // test sound: three beeps at the set volume
+    uint32_t e = now - testStart;
+    buzz(now < testUntil && (e % 300) < 160);
+    if (now >= testUntil) { testUntil = 0; buzz(false); }
   }
 
   switch (state) {

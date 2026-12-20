@@ -18,6 +18,10 @@ skip that and tether the ESP32 over USB with `make bridge` (see below).
 | POST | `/alerts/{id}/ack` | iOS "I'm on it" |
 | POST | `/alerts/{id}/resolve` | iOS |
 | POST | `/push/register` | iOS APNs token |
+| GET | `/alerts/{id}/motion` | iOS/Mac: fall replay (rotation, \|a\|, tilt, 3 s before to 5 s after impact) |
+| POST | `/alerts/demo-fall?direction=forward\|backward\|left\|right` | iOS/Mac: SIMULATED fall on `demo-pendant`, streamed live, then an alert |
+| GET | `/devices/{id}/settings` | iOS/Mac: buzzer volume set + reported by the device |
+| POST | `/devices/{id}/volume` / `test-sound` | iOS/Mac: buzzer volume 0-100 / play test beeps once |
 | WS | `/ws` | iOS live feed (`alert`, `device`, `sonar` events) |
 | POST | `/sonar/{id}/frames` | ESP32 shoe pod: IMU + sonar samples, returns trip warnings |
 | GET | `/sonar` | iOS: devices with a map |
@@ -49,6 +53,22 @@ remove drift every stride) gives the shoe pose; each HC-SR04 echo is projected a
 `p = x + R(o + r·u)` into a 5 cm log-odds voxel map. Hazard rules: low obstacles (clutter), objects
 that are new since the baseline, rug edges/thresholds and step-downs. Maps are saved under
 `server/data/` and reloaded at start. `python -m app.sonar.sim` streams a simulated walk to a relay.
+
+## Fall replay (`app/motion.py`)
+
+Every research-stream batch also goes into a 45 s buffer per device. When a fall alert arrives (the
+pendant sends it after its 15 s countdown, the shoe after 30 s still), the relay finds the latest hard
+impact (>= 2.5 g) in that buffer and cuts 3 s before to 5 s after. A Mahony filter gives the device's
+rotation relative to the start of the clip; the apps put it on a figure. It is the device's rotation,
+not a body pose, and a dropped pendant looks the same. Drop height is free-fall time only, a rough figure.
+
+## Device sound settings (`app/device_settings.py`)
+
+The relay cannot call the device, so volume and test-sound requests ride on replies the device already
+gets: `"cfg": {"vol": 0-100, "test": n}` in the stream-batch and heartbeat replies (the USB bridge
+turns it into a `V vol test` line). Nothing is sent until an app sets something, so a relay restart
+never resets the device's saved volume. `test` is only sent for 5 s after the button is pressed.
+Settings are saved to `server/data/device_settings.json`.
 
 ## USB tether (`serial_bridge.py`)
 

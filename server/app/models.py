@@ -38,6 +38,8 @@ class Alert(AlertIn):
     created_at: datetime = Field(default_factory=now)
     acknowledged_by: Optional[str] = None
     resolved_note: Optional[str] = None
+    # Fall replay summary (app/motion.py); the frames are at GET /alerts/{id}/motion.
+    motion: Optional[dict] = None
 
 
 class Heartbeat(BaseModel):
@@ -50,6 +52,8 @@ class Heartbeat(BaseModel):
     steps: Optional[int] = None
     stride_s: Optional[float] = None
     obstacle_alerts: Optional[int] = None
+    # Buzzer volume 0-100 the device is using now.
+    volume: Optional[int] = Field(None, ge=0, le=100)
 
 
 class Device(BaseModel):
@@ -60,7 +64,14 @@ class Device(BaseModel):
     steps: Optional[int] = None
     stride_s: Optional[float] = None
     obstacle_alerts: Optional[int] = None
+    volume: Optional[int] = None
     online: bool = True
+    # Pending settings for the device (volume / test sound), same as in the stream reply.
+    cfg: Optional[dict] = None
+
+
+class VolumeIn(BaseModel):
+    volume: int = Field(ge=0, le=100)
 
 
 class AckIn(BaseModel):

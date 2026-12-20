@@ -39,6 +39,8 @@ from typing import Awaitable, Callable, Optional
 from fastapi import APIRouter, Header, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
+from . import device_settings, motion
+
 QC_WINDOW_S = 5.0
 NOMINAL_DT_MS = 10.0          # 100 Hz
 LATE_FACTOR = 1.5             # a gap > 1.5x nominal counts as a late sample
@@ -214,9 +216,20 @@ _last_stats: dict[str, float] = {}
 async def post_frames(device_id: str, body: Frames, token: Optional[str] = None,
                       x_stream_token: Optional[str] = Header(None)):
     _require(token, x_stream_token)
+    rows, warn = await accept(device_id, body)
+    out = {"ok": True, "accepted": len(rows), "warn": warn}
+    cfg = device_settings.cfg(device_id)
+    if cfg:
+        out["cfg"] = cfg        # buzzer volume / test sound, see app/device_settings.py
+    return out
+
+
+async def accept(device_id: str, body: Frames) -> tuple[list[list[float]], Optional[dict]]:
+    """Ingest one batch: counters + QC, the fall-replay buffer, the sonar mapper, live subscribers."""
     s = _stream(device_id)
     recv = time.time()
     rows = s.ingest(body, recv)
+    motion.feed(device_id, rows)
     warn = None
     if body.sonar and sonar_sink and rows:
         # mapper rows: [t_ms, ax, ay, az, gx, gy, gz, r1_cm, r2_cm]
@@ -227,7 +240,7 @@ async def post_frames(device_id: str, body: Frames, token: Optional[str] = None,
         if recv - _last_stats.get(device_id, 0) >= 1.0:
             _last_stats[device_id] = recv
             await _fanout(s, json.dumps({"event": "stats", "data": s.summary()}))
-    return {"ok": True, "accepted": len(rows), "warn": warn}
+    return rows, warn
 
 
 @router.get("/devices")
