@@ -1,6 +1,7 @@
 // Turns relay stream statistics into labelled pass / warn / fail checks for the QC panel.
 // Thresholds are first-pass engineering choices for 100 Hz fall-detection data, not standards.
 
+import { restExplanation, restLevel, type RestResult } from "./gravity";
 import type { StreamSummary } from "./relay";
 
 export type Level = "ok" | "warn" | "fail" | "info";
@@ -20,7 +21,7 @@ function band(v: number | null, warn: number, fail: number): Level {
   return v >= fail ? "fail" : v >= warn ? "warn" : "ok";
 }
 
-export function qcChecks(s: StreamSummary): Check[] {
+export function qcChecks(s: StreamSummary, rest: RestResult | null = null): Check[] {
   const q = s.qc;
   const fifo = s.timing === "fifo";
   const checks: Check[] = [
@@ -65,6 +66,18 @@ export function qcChecks(s: StreamSummary): Check[] {
       why: "Share of sample gaps longer than 15 ms.",
     },
   ];
+  if (rest) {
+    const level = restLevel(rest.rest_g);
+    checks.splice(4, 0, {
+      label: "Acceleration at rest",
+      value: rest.rest_g === null ? "not still" : `${rest.rest_g.toFixed(2)} g`,
+      level,
+      why: rest.rest_g === null
+        ? "No still second in the last 5 s, so the scale cannot be checked right now. Hold the device still for a moment."
+        : level === "ok" ? "Stillest second of the last 5 s reads about 1 g, as gravity should."
+        : restExplanation(rest.rest_g),
+    });
+  }
   if (s.device_dropped_samples > 0)
     checks.push({
       label: "Dropped on device",

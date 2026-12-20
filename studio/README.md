@@ -42,6 +42,7 @@ the relay behind `ngrok http 8000` or a Cloudflare tunnel and enter that https U
 | Sample rate | device-clock rate, last 5 s | OK within ±2 Hz of 100, check within ±5 |
 | Lost samples | gaps in the device's acquisition counter (sensor FIFO overflow, device buffer overflow, network) | check ≥ 0.1 %, problem ≥ 1 % |
 | Clipped | samples at ≥ 99.5 % of full scale (±16 g / ±2000 °/s) | any clipping is flagged |
+| Acceleration at rest | \|a\| in the stillest second of the last 5 s: gravity must read about 1 g | OK 0.9 to 1.1 g, check 0.8 to 1.2 g, problem outside; "not still" while the device keeps moving |
 | Timing jitter / late | spread of sample spacing; share of gaps > 15 ms | only graded for **polled** IMUs |
 
 **BMI160 (FIFO) timestamps are reconstructed**: samples are clocked by the sensor at 100 Hz; the firmware
@@ -49,13 +50,21 @@ stamps the newest FIFO frame with the read time and spaces earlier ones by a run
 sensor's ODR period. Jitter figures then describe that reconstruction, not acquisition, so the panel
 shows them as info only. Polled IMUs (LSM6DS3, MPU-6050) carry the real read time.
 
+**Acceleration at rest is the scale check.** Sample rate and loss look perfect even when the sensor's
+range setting does not match the firmware's scale. That happened: a BMI160 left at ±2 g under a ±16 g
+scale reads 8 g at rest and saturates at a real 2 g. A still device must read about 1 g; if this row
+shows a problem, do not use the data and restart or reflash the device. "Still" is judged relative to
+the signal (spread ≤ 4 % of the median), so the check also works when the scale is wrong. To see it
+fire without a board: `python server/sim_stream.py --accel-scale 8`.
+
 Gaps in the plotted lines are lost samples. They are not interpolated.
 
 ## Recording a session (camera + IMU)
 
 1. Pick the streaming device on the left. Press **Start camera** and allow the camera in the browser.
 2. Enter a **participant code** (P01, P02 … never a name), the form factor and where the device is worn.
-3. **Start recording**. Click a label button or press its key when an activity starts; it runs until the
+3. **Start recording** and have the participant stand still for two seconds first (the report uses a
+   still second to check the accelerometer scale). Click a label button or press its key when an activity starts; it runs until the
    next label or **No label** (`0`). Press `M` at a sync gesture (see below). **Stop and save** downloads
    one zip to the browser's downloads folder.
 
@@ -131,6 +140,7 @@ Arrival times are taken in a Web Worker so a busy page cannot delay them. Limits
 | IMU lost samples | check ≥ 0.1 %, problem ≥ 1 % |
 | IMU sample rate | outside ±2 Hz of 100 (check), ±5 Hz (problem) |
 | IMU clipped samples | any sample at ≥ 99.5 % of full scale |
+| Acceleration at rest | stillest second outside 0.9 to 1.1 g (check), outside 0.8 to 1.2 g (problem); check when the recording has no still second |
 | IMU coverage | sensor data covers < 95 % of the recording (check), < 80 % (problem) |
 | Device restarts | any (problem): the device clock restarted mid-recording |
 | Camera / IMU alignment | 90th-percentile extra delay > 300 ms, or fewer than 10 batches |
