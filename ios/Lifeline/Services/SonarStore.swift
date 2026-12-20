@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import SwiftUI
 import UIKit
@@ -11,6 +12,7 @@ final class SonarStore: ObservableObject {
     @Published var map: SonarMap?
     @Published var livePose: SonarPose?
     @Published var liveStats: SonarStats?
+    @Published var liveGait: SonarGait?
     @Published var warning: SonarWarning?
     @Published var warningShownAt: Date?
     @Published var lastEventAt: Date?
@@ -24,6 +26,7 @@ final class SonarStore: ObservableObject {
     private var pendingFetch: Task<Void, Never>?
     private var lastWarningKey: String?
     private var userPickedDevice = false
+    private let voice = AVSpeechSynthesizer()
 
     var isLive: Bool {
         guard let lastEventAt else { return false }
@@ -32,6 +35,7 @@ final class SonarStore: ObservableObject {
 
     var stats: SonarStats? { liveStats ?? map?.stats }
     var pose: SonarPose? { livePose ?? map?.pose }
+    var gait: SonarGait? { liveGait ?? map?.gait }
 
     init() {
         observer = NotificationCenter.default.addObserver(forName: .lifelineSocketEvent, object: nil, queue: .main) { [weak self] note in
@@ -66,7 +70,7 @@ final class SonarStore: ObservableObject {
     func select(_ id: String) {
         userPickedDevice = true
         deviceID = id
-        map = nil; livePose = nil; liveStats = nil
+        map = nil; livePose = nil; liveStats = nil; liveGait = nil
         Task { await fetchMap() }
     }
 
@@ -94,6 +98,7 @@ final class SonarStore: ObservableObject {
             if m != map { map = m }
             livePose = nil
             liveStats = nil
+            liveGait = nil
             if let w = m.warning { present(w) }
             lastError = nil
         } catch let e as URLError where e.code == .badServerResponse {
@@ -128,6 +133,7 @@ final class SonarStore: ObservableObject {
         lastEventAt = Date()
         if let p = e.data.pose { livePose = p }
         if let s = e.data.stats { liveStats = s }
+        if let g = e.data.gait { liveGait = g }
         if let w = e.data.warning { present(w) }
         scheduleFetch()
     }
@@ -139,11 +145,24 @@ final class SonarStore: ObservableObject {
         warning = w
         warningShownAt = Date()
         UINotificationFeedbackGenerator().notificationOccurred(.warning)
+        speak(w)
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(5))
             guard let self, self.lastWarningKey == key else { return }
             withAnimation { self.warning = nil }
         }
+    }
+
+    /// Says the warning out loud, calmly ("Careful: new object ahead"), so the wearer hears it without looking.
+    private func speak(_ w: SonarWarning) {
+        guard UserDefaults.standard.object(forKey: "speakWarnings") as? Bool ?? true else { return }
+        let text = w.label?.isEmpty == false ? w.label! : "Careful, something ahead"
+        let u = AVSpeechUtterance(string: text)
+        u.rate = AVSpeechUtteranceDefaultSpeechRate * 0.9
+        u.pitchMultiplier = 0.95
+        voice.stopSpeaking(at: .immediate)
+        try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.duckOthers])
+        voice.speak(u)
     }
 
     // MARK: Actions
@@ -155,7 +174,7 @@ final class SonarStore: ObservableObject {
         // The demo walk always feeds its own simulated device so it never pollutes a real map.
         if deviceID != Self.demoDeviceID {
             deviceID = Self.demoDeviceID
-            map = nil; livePose = nil; liveStats = nil
+            map = nil; livePose = nil; liveStats = nil; liveGait = nil
         }
         userPickedDevice = true
         await run { try await self.api.sonarDemo(self.deviceID) }

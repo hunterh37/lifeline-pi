@@ -114,9 +114,15 @@ class Walk:
     """Continuous foot pose: stance (flat, still) then swing (lift, toe-down -> toe-up pitch sweep, turn)."""
     STANCE, SWING, LEAD = 0.55, 0.6, 2.0
 
-    def __init__(self, laps: int = 3, mount: Mount = MOUNT):
+    CATCH = 0.45    # stumble: the toe catches at 45 % of the swing and the foot slams down short
+
+    def __init__(self, laps: int = 3, mount: Mount = MOUNT, stumble: bool = False):
         self.falls = footfalls(laps)
         self.per_lap = (len(self.falls) - 1) // max(laps, 1)
+        self.stumble = stumble
+        if stumble:     # one more stride straight ahead, cut short by a trip
+            a, b = self.falls[-2], self.falls[-1]
+            self.falls.append(Footfall(2 * b.x - a.x, 2 * b.y - a.y, b.yaw))
         self.mount = mount
         self.cycle = self.STANCE + self.SWING
         self.duration = self.LEAD + self.cycle * (len(self.falls) - 1) + 1.0
@@ -132,25 +138,39 @@ class Walk:
         k, rem = divmod(t - self.LEAD, self.cycle)
         k = int(k)
         if k >= len(self.falls) - 1:
+            if self.stumble:     # stays where the trip left it
+                return self.pose(self.LEAD + self.cycle * (len(self.falls) - 1) - 1e-6)
             f = self.falls[-1]
             return (f.x, f.y, floor_height(f.x, f.y) + h), qfrom_euler(f.yaw, 0.0)
         a, b = self.falls[k], self.falls[k + 1]
         if rem < self.STANCE:
             return (a.x, a.y, floor_height(a.x, a.y) + h), qfrom_euler(a.yaw, 0.0)
         tau = (rem - self.STANCE) / self.SWING
-        s = (1 - math.cos(math.pi * tau)) / 2
         za, zb = floor_height(a.x, a.y) + h, floor_height(b.x, b.y) + h
         dyaw = (b.yaw - a.yaw + math.pi) % (2 * math.pi) - math.pi
+        if self.stumble and k == len(self.falls) - 2 and tau > self.CATCH:
+            # caught: forward motion stops dead, the foot drops to the floor where it is
+            c = self.CATCH
+            # forward speed at the catch, bled off over ~30 ms (a hard but finite jolt, ~5-8 g)
+            v = math.pi / 2 * math.sin(math.pi * c) / self.SWING
+            td = 0.03
+            s = (1 - math.cos(math.pi * c)) / 2 + v * td * (1 - math.exp(-(tau - c) * self.SWING / td))
+            u = min(1.0, (tau - c) / 0.25)
+            pitch = -42 * DEG * math.sin(2 * math.pi * c) * math.sin(math.pi * c) ** 0.5 * (1 - u)
+            pos = (a.x + (b.x - a.x) * s, a.y + (b.y - a.y) * s, za + 0.09 * math.sin(math.pi * c) ** 2 * (1 - u))
+            return pos, qfrom_euler(a.yaw + dyaw * s, pitch)
+        s = (1 - math.cos(math.pi * tau)) / 2
         pitch = -42 * DEG * math.sin(2 * math.pi * tau) * math.sin(math.pi * tau) ** 0.5
         pos = (a.x + (b.x - a.x) * s, a.y + (b.y - a.y) * s, za + (zb - za) * s + 0.09 * math.sin(math.pi * tau) ** 2)
         return pos, qfrom_euler(a.yaw + dyaw * s, pitch)
 
 
 def generate(laps: int = 3, rate_hz: int = 100, seed: int = 7, noise: bool = True, mount: Mount = MOUNT,
-             new_object_after: float | None = None):
-    """Yield device rows for the whole walk. new_object_after: seconds after which LATE objects exist."""
+             new_object_after: float | None = None, stumble: bool = False):
+    """Yield device rows for the whole walk. new_object_after: seconds after which LATE objects exist.
+    stumble: end the walk with a trip (short, jolted stride) and the shoe lying still."""
     rng = random.Random(seed)
-    walk = Walk(laps, mount)
+    walk = Walk(laps, mount, stumble)
     dt = 1.0 / rate_hz
     hd = 0.002
     bias = (0.4, -0.3, 0.25) if noise else (0, 0, 0)
@@ -163,7 +183,7 @@ def generate(laps: int = 3, rate_hz: int = 100, seed: int = 7, noise: bool = Tru
         p2, q2 = walk.pose(t + hd)
         acc_w = scale(add(sub(p2, p1), sub(p0, p1)), 1 / hd ** 2)
         f_body = qrot(qconj(q1), (acc_w[0], acc_w[1], acc_w[2] + G))
-        acc = scale(f_body, 1 / G)
+        acc = tuple(max(-16.0, min(16.0, v)) for v in scale(f_body, 1 / G))   # +-16 g sensor range
         w = scale(qto_rotvec(qmul(qconj(q0), q2)), 1 / (2 * hd))
         gyro = tuple(w[j] / DEG + bias[j] for j in range(3))
         if noise:

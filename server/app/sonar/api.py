@@ -20,6 +20,7 @@ DEMO_ID = "echostep-demo"
 router = APIRouter(prefix="/sonar", tags=["sonar"])
 sessions: dict[str, Session] = {}
 _broadcast: Callable[[str, dict], Awaitable[None]] | None = None
+_alert: Callable[[dict], Awaitable[None]] | None = None
 _last_event: dict[str, float] = {}
 _demo_task: asyncio.Task | None = None
 
@@ -27,6 +28,32 @@ _demo_task: asyncio.Task | None = None
 def set_broadcaster(fn):
     global _broadcast
     _broadcast = fn
+
+
+def set_alerter(fn):
+    """fn(info) raises a caregiver alert; info has device_id, peak_g, label."""
+    global _alert
+    _alert = fn
+
+
+async def check_once(now: float | None = None) -> list[dict]:
+    raised = []
+    for s in list(sessions.values()):
+        info = s.check_after_stumble(now)
+        if info:
+            raised.append(info)
+            if _alert is not None:
+                await _alert(info)
+    return raised
+
+
+async def fall_watch_loop():
+    while True:
+        await asyncio.sleep(2)
+        try:
+            await check_once()
+        except Exception as e:  # never let the watcher die
+            print(f"[sonar] fall watch: {e}")
 
 
 class Frames(BaseModel):
@@ -80,7 +107,7 @@ async def _emit(s: Session, warn: dict | None):
         return
     _last_event[s.device_id] = now
     await _broadcast("sonar", {"device_id": s.device_id, "pose": s.pose(), "stats": s.stats(),
-                               "warning": warn or s.live_warning()})
+                               "warning": warn or s.live_warning(), "gait": s.gait()})
 
 
 async def ingest(device_id: str, rows: list[list[float]]) -> dict | None:
@@ -101,6 +128,14 @@ async def post_frames(device_id: str, body: Frames):
 def list_maps():
     return [{"device_id": s.device_id, "steps": s.nav.steps, "points": len(s.map.occupied()),
              "updated_at": s.snapshot()["updated_at"]} for s in sessions.values()]
+
+
+@router.get("/{device_id}/gait")
+def get_gait(device_id: str):
+    """Walking speed, cadence, stride length, stride-time variability, stumbles and a fall-risk band."""
+    s = session(device_id)
+    return {"device_id": device_id, "steps": s.nav.steps, "distance_m": round(s.nav.distance, 2),
+            "gait": s.gait()}
 
 
 @router.get("/{device_id}/map")
@@ -126,11 +161,13 @@ def baseline(device_id: str):
 
 
 @router.post("/{device_id}/demo")
-async def demo(device_id: str, laps: int = 5, speed: float = 1.0):
+async def demo(device_id: str, laps: int = 5, speed: float = 1.0, stumble: bool = False):
     """Stream a simulated walk into this device's map in real time (default device: echostep-demo).
 
     Laps 1-2 map the room, then the map is saved as the baseline and a laundry basket appears by
-    the lane, so laps 3-5 show a "New object" hazard and the trip warning."""
+    the lane, so laps 3-5 show a "New object" hazard and the trip warning.
+    stumble=true ends the walk with a trip and the shoe lying still: 30 s later the caregiver gets a
+    "possible fall" alert (the shoe-mode fall check)."""
     global _demo_task
     if _demo_task and not _demo_task.done():
         _demo_task.cancel()
@@ -140,7 +177,7 @@ async def demo(device_id: str, laps: int = 5, speed: float = 1.0):
     baseline_at = Walk(laps).lap_end(2) if laps >= 3 else None
 
     async def run():
-        rows = await asyncio.to_thread(lambda: list(generate(laps, new_object_after=baseline_at)))
+        rows = await asyncio.to_thread(lambda: list(generate(laps, new_object_after=baseline_at, stumble=stumble)))
         based = baseline_at is None
         for i in range(0, len(rows), 10):
             if not based and rows[i][0] / 1000 >= baseline_at:

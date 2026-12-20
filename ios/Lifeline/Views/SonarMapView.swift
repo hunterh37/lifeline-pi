@@ -6,7 +6,6 @@ struct SonarMapView: View {
     @State private var recenter = 0
     @State private var showHazards = false
     @State private var confirmReset = false
-    @State private var blink = false
 
     private var hasData: Bool { !(sonar.map?.points.isEmpty ?? true) }
 
@@ -19,6 +18,7 @@ struct SonarMapView: View {
 
             VStack(spacing: 10) {
                 header
+                if let g = sonar.gait { GaitCard(gait: g) }
                 if let w = sonar.warning { warningBanner(w).transition(.move(edge: .top).combined(with: .opacity)) }
                 Spacer()
                 legend
@@ -30,7 +30,7 @@ struct SonarMapView: View {
         .background(Color(SonarPalette.background))
         .preferredColorScheme(.dark)
         .animation(.spring(duration: 0.35), value: sonar.warning)
-        .onAppear { sonar.startPolling(); blink = true }
+        .onAppear { sonar.startPolling() }
         .onDisappear { sonar.stopPolling() }
         .sheet(isPresented: $showHazards) { HazardListView().environmentObject(sonar).presentationDetents([.medium, .large]) }
         .confirmationDialog("Erase the map for \(sonar.deviceID)?", isPresented: $confirmReset, titleVisibility: .visible) {
@@ -45,13 +45,8 @@ struct SonarMapView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Circle()
-                    .fill(sonar.isLive ? Color.green : Color.gray)
-                    .frame(width: 8, height: 8)
-                    .shadow(color: sonar.isLive ? .green : .clear, radius: 4)
-                    .opacity(sonar.isLive && blink ? 1 : 0.55)
-                    .animation(sonar.isLive ? .easeInOut(duration: 0.8).repeatForever() : .default, value: blink)
-                Text("EchoStep").font(.headline.weight(.bold))
+                SteadyDot(on: sonar.isLive)
+                Text("EchoStep").font(Brand.display(19, relativeTo: .headline))
                 Menu {
                     let ids = Set(sonar.devices.map(\.deviceId) + [SonarStore.demoDeviceID])
                     ForEach(ids.sorted(), id: \.self) { id in
@@ -69,7 +64,7 @@ struct SonarMapView: View {
                 Spacer()
                 Text(sonar.isLive ? "LIVE" : "IDLE")
                     .font(.caption2.weight(.heavy)).tracking(1.2)
-                    .foregroundStyle(sonar.isLive ? .green : .secondary)
+                    .foregroundStyle(sonar.isLive ? Color(SonarPalette.floor) : .secondary)
             }
             HStack(spacing: 0) {
                 stat("\(sonar.stats?.points ?? sonar.map?.points.count ?? 0)", "points", "circle.grid.3x3.fill")
@@ -82,7 +77,7 @@ struct SonarMapView: View {
                 .buttonStyle(.plain)
             }
             if let err = sonar.lastError {
-                Label(err, systemImage: "wifi.exclamationmark").font(.caption).foregroundStyle(.orange)
+                Label(err, systemImage: "wifi.exclamationmark").font(.caption).foregroundStyle(Color(SonarPalette.hazard))
             }
         }
         .padding(12)
@@ -101,16 +96,16 @@ struct SonarMapView: View {
         HStack(spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill").font(.title3)
             VStack(alignment: .leading, spacing: 1) {
-                Text("Trip warning").font(.caption.weight(.heavy)).textCase(.uppercase)
+                Text("Trip warning").font(.system(.caption, design: .rounded).weight(.semibold))
+                    .tracking(1.2).textCase(.uppercase)
                 Text(w.label ?? (w.kind.map { HazardKind(rawValue: $0)?.title ?? $0 } ?? "Hazard ahead"))
-                    .font(.subheadline.weight(.semibold))
+                    .font(Brand.semibold(17, relativeTo: .subheadline))
             }
             Spacer()
         }
-        .foregroundStyle(.black)
+        .foregroundStyle(Brand.indigo)
         .padding(12)
-        .background(Color(SonarPalette.low), in: RoundedRectangle(cornerRadius: 14))
-        .shadow(color: Color(SonarPalette.low).opacity(0.6), radius: 12)
+        .background(Brand.amber, in: RoundedRectangle(cornerRadius: 14))
     }
 
     // MARK: Legend / controls
@@ -164,7 +159,7 @@ struct SonarMapView: View {
                 .frame(width: 40, height: 34)
         }
         .buttonStyle(.bordered)
-        .tint(role == .destructive ? .red : Color(SonarPalette.floor))
+        .tint(role == .destructive ? Brand.amber : Color(SonarPalette.floor))
     }
 
     // MARK: Empty state
@@ -174,10 +169,9 @@ struct SonarMapView: View {
             Image(systemName: "dot.radiowaves.forward")
                 .font(.system(size: 44))
                 .foregroundStyle(Color(SonarPalette.floor))
-                .symbolEffect(.variableColor.iterative, options: .repeating)
-            Text("No sonar map yet").font(.title3.weight(.semibold))
+            Text("No sonar map yet").font(Brand.display(22, relativeTo: .title3))
             Text("Wire the HC-SR04 to the toe of the shoe pod (TRIG → GPIO18, ECHO → GPIO19 through a 1k/2k divider, VCC 5 V) and walk around. Each step sweeps the room and the map builds here live.")
-                .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .font(Brand.body(15, relativeTo: .footnote)).foregroundStyle(.secondary).multilineTextAlignment(.center)
             Button {
                 Task { await sonar.demo() }
             } label: {
@@ -211,12 +205,12 @@ struct HazardListView: View {
                             .frame(width: 28)
                         VStack(alignment: .leading, spacing: 2) {
                             HStack {
-                                Text(h.displayLabel).font(.headline)
+                                Text(h.displayLabel).font(Brand.semibold(17, relativeTo: .headline))
                                 if h.flaggedNew {
                                     Text("NEW").font(.caption2.weight(.heavy))
                                         .padding(.horizontal, 5).padding(.vertical, 1)
                                         .background(Color(SonarPalette.newHazard), in: Capsule())
-                                        .foregroundStyle(.black)
+                                        .foregroundStyle(Brand.indigo)
                                 }
                             }
                             Text("\(h.kind.title) · \(String(format: "x %.2f  y %.2f m", h.x, h.y))"

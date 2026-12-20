@@ -44,10 +44,19 @@ async def broadcast(event: str, data: dict):
 sonar.set_broadcaster(broadcast)
 
 
+async def _sonar_fall(info: dict):
+    """Shoe-mode fall check: a stumble then no steps for 30 s becomes a normal caregiver alert."""
+    await create_alert(AlertIn(device_id=info["device_id"], kind="fall", peak_g=info.get("peak_g")))
+
+
+sonar.set_alerter(_sonar_fall)
+
+
 @app.on_event("startup")
 async def _sonar_startup():
     sonar.load_all()
     asyncio.create_task(sonar.autosave_loop())
+    asyncio.create_task(sonar.fall_watch_loop())
 
 
 @app.on_event("shutdown")
@@ -66,7 +75,7 @@ def health():
 async def heartbeat(device_id: str, hb: Heartbeat):
     d = Device(device_id=device_id, last_seen=now(), battery_pct=hb.battery_pct)
     devices[device_id] = d
-    await broadcast("device", d.model_dump())
+    await broadcast("device", d.model_dump(mode="json"))
     return d
 
 
@@ -81,7 +90,7 @@ def list_devices():
 async def create_alert(body: AlertIn):
     a = Alert(**body.model_dump())
     alerts[a.id] = a
-    await asyncio.gather(notifier.alert(a), broadcast("alert", a.model_dump()))
+    await asyncio.gather(notifier.alert(a), broadcast("alert", a.model_dump(mode="json")))
     return a
 
 
@@ -104,7 +113,7 @@ async def ack_alert(alert_id: str, body: AckIn):
     if a.status == "open":
         a.status = "acknowledged"
         a.acknowledged_by = body.caregiver
-        await broadcast("alert", a.model_dump())
+        await broadcast("alert", a.model_dump(mode="json"))
     return a
 
 
@@ -113,7 +122,7 @@ async def resolve_alert(alert_id: str, body: ResolveIn):
     a = get_alert(alert_id)
     a.status = "resolved"
     a.resolved_note = body.note
-    await broadcast("alert", a.model_dump())
+    await broadcast("alert", a.model_dump(mode="json"))
     return a
 
 

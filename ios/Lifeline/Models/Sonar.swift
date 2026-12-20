@@ -85,6 +85,19 @@ struct SonarStats: Codable, Equatable {
     var hazards: Int?
 }
 
+/// Walking metrics from the shoe (relay: app/sonar/gait.py). risk is a screening band, not a diagnosis.
+struct SonarGait: Codable, Equatable {
+    var strides: Int?
+    var speedMps: Double?
+    var cadenceSpm: Double?
+    var strideM: Double?
+    var strideCvPct: Double?
+    var stumbles: Int?
+    var warnings: Int?
+    var risk: String?
+    var reasons: [String]?
+}
+
 struct SonarWarning: Codable, Equatable {
     var kind: String?
     var label: String?
@@ -105,10 +118,11 @@ struct SonarMap: Codable, Equatable {
     var hazards: [SonarHazard]
     var stats: SonarStats?
     var warning: SonarWarning?
+    var gait: SonarGait?
     var room: SonarRoom?
 
     enum CodingKeys: String, CodingKey {
-        case deviceId, updatedAt, points, path, pose, hazards, stats, warning, room
+        case deviceId, updatedAt, points, path, pose, hazards, stats, warning, gait, room
     }
 
     init(from decoder: Decoder) throws {
@@ -121,6 +135,7 @@ struct SonarMap: Codable, Equatable {
         hazards = (try? c.decodeIfPresent([SonarHazard].self, forKey: .hazards)) ?? []
         stats = try? c.decodeIfPresent(SonarStats.self, forKey: .stats)
         warning = try? c.decodeIfPresent(SonarWarning.self, forKey: .warning)
+        gait = try? c.decodeIfPresent(SonarGait.self, forKey: .gait)
         room = try? c.decodeIfPresent(SonarRoom.self, forKey: .room)
     }
 }
@@ -131,4 +146,5 @@ struct SonarLiveEvent: Codable, Equatable {
     var pose: SonarPose?
     var stats: SonarStats?
     var warning: SonarWarning?
+    var gait: SonarGait?
 }

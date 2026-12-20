@@ -18,6 +18,7 @@ from collections import deque
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+from .gait import Stride, is_stumble, metrics as gait_metrics
 from .geom import (G, Quat, Vec, add, cross, norm, qconj, qfrom_rotvec, qmul, qnormalize,
                    qrot, scale, sub, yaw_pitch)
 
@@ -87,6 +88,11 @@ class ShoeNav:
         self.last_step_xy = (0.0, 0.0)
         self.last_step_t = 0.0
         self.step_points: list[Vec] = []
+        self.strides: list[Stride] = []          # gait: one per counted foot-flat (device time)
+        self.last_flat_t: float | None = None    # device time of the last counted foot-flat
+        self._swing_acc: list[tuple[float, float]] = []   # (t, |a| g) during the current swing
+        self.last_stumble_wall: float | None = None
+        self.steps_at_stumble = 0
 
     # attitude from a still accelerometer reading, yaw = 0
     def _level(self, a: Vec) -> Quat:
@@ -141,6 +147,8 @@ class ShoeNav:
             self.stance = False
             self.swing = [_Sample(t - dt, self.x, self.q)]
             self.swing_t0 = t - dt
+            self._swing_acc = []
+        self._swing_acc.append((t, an))
         f_world = qrot(self.q, scale(acc_g, G))
         a_lin = (f_world[0], f_world[1], f_world[2] - G)
         self.v = add(self.v, scale(a_lin, dt))
@@ -176,6 +184,18 @@ class ShoeNav:
             self.last_step_xy = (self.x[0], self.x[1])
             self.step_points.append(self.x)
             self.last_step_t = time.time()
+            mid = [a for (ts, a) in self._swing_acc if 0.2 <= (ts - t0) / T <= 0.7]
+            peak = max(mid, default=1.0)
+            if self.last_flat_t is not None:
+                dur = t1 - self.last_flat_t
+                trip = is_stumble(step, dur, peak, self.strides)
+                self.strides.append(Stride(t1, step, dur, peak, trip))
+                if len(self.strides) > 400:
+                    del self.strides[:100]
+                if trip:
+                    self.last_stumble_wall = time.time()
+                    self.steps_at_stumble = self.steps
+            self.last_flat_t = t1
 
     def pose_at(self, t: float) -> tuple[Vec, Quat]:
         """Corrected pose for a time inside the last swing (or current pose)."""
@@ -454,6 +474,35 @@ class Session:
         self._hz_cache: tuple[int, list[Hazard]] | None = None
         self._t_offset: float | None = None
         self.dirty = False
+        self.warnings_given = 0
+        self._fall_checked_for: float | None = None   # stumble already turned into an alert
+
+    STILL_AFTER_STUMBLE_S = 30.0
+
+    def gait(self) -> dict | None:
+        g = gait_metrics(self.nav.strides)
+        if g is not None:
+            g["warnings"] = self.warnings_given
+        return g
+
+    def check_after_stumble(self, now: float | None = None) -> dict | None:
+        """Shoe-mode fall check: a stumble followed by no steps for 30 s -> possible fall.
+
+        The pendant's free-fall/impact detector can't run on a shoe (heel strikes look like falls),
+        so the shoe asks a different question: did a trip just happen and has the wearer stopped walking?"""
+        n, t = self.nav, self.nav.last_stumble_wall
+        if t is None or t == self._fall_checked_for:
+            return None
+        now = now or time.time()
+        if n.steps > n.steps_at_stumble + 1:          # walked on: they're fine
+            self._fall_checked_for = t
+            return None
+        if now - t < self.STILL_AFTER_STUMBLE_S:
+            return None
+        self._fall_checked_for = t
+        peak = n.strides[-1].mid_peak_g if n.strides else None
+        return {"device_id": self.device_id, "peak_g": round(peak, 2) if peak else None,
+                "label": f"Stumble, then no steps for {self.STILL_AFTER_STUMBLE_S:.0f} s"}
 
     def hazards(self) -> list[Hazard]:
         if self._hz_cache is None or self._hz_cache[0] != self.map.version:
@@ -517,7 +566,10 @@ class Session:
         if now - self._warned.get(h.id, 0) < 6.0:
             return None
         self._warned[h.id] = now
-        self.warning = Warning_(h.kind, f"Careful: {h.label.lower()} ahead", now, h.id)
+        self.warnings_given += 1
+        what = {"new": "something new on the floor", "clutter": "a low obstacle",
+                "edge": "a rug edge", "drop": "a step down"}.get(h.kind, "an obstacle")
+        self.warning = Warning_(h.kind, f"Careful: {what}, about {round(best[0] * 10) * 10} cm ahead", now, h.id)
         return self.warning.as_dict()
 
     def pose(self) -> dict | None:
@@ -547,6 +599,7 @@ class Session:
                 "hazards": [h.as_dict() for h in self.hazards()],
                 "stats": self.stats(),
                 "warning": self.live_warning(),
+                "gait": self.gait(),
                 "room": self.map.bounds()}
 
     def to_json(self) -> dict:

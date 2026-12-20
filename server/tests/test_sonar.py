@@ -1,5 +1,6 @@
 """EchoStep sonar mapping: dead reckoning, projection, hazards and the HTTP API, on a simulated walk."""
 import math
+import time
 
 from fastapi.testclient import TestClient
 
@@ -77,3 +78,51 @@ def test_api_frames_map_reset(tmp_path, monkeypatch):
     assert client.post("/sonar/shoe-1/reset").json()["ok"]
     assert client.get("/sonar/shoe-1/map").json()["stats"]["points"] == 0
     assert client.get("/sonar/nope/map").status_code == 404
+
+
+# ── Gait, stumbles and the shoe-mode fall check ─────────────────────────
+def _ingest_all(s, rows):
+    for rows_ in _chunks(rows, 10):
+        s.ingest(rows_)
+
+
+def test_gait_metrics_match_the_simulated_walk():
+    s = Session("g")
+    _ingest_all(s, list(sim.generate(3)))
+    g = s.gait()
+    walk = sim.Walk(3)
+    true_speed = 1.0 / walk.cycle                       # ~1 m strides every STANCE + SWING seconds
+    assert abs(g["speed_mps"] - true_speed) < 0.1
+    assert abs(g["cadence_spm"] - 120 / walk.cycle) < 3
+    assert 0.9 < g["stride_m"] < 1.15
+    assert g["stumbles"] == 0 and g["risk"] in ("low", "moderate")
+
+
+def test_normal_walk_has_no_stumbles_and_no_fall_check():
+    s = Session("n")
+    _ingest_all(s, list(sim.generate(3)))
+    assert not any(st.stumble for st in s.nav.strides)
+    assert s.check_after_stumble(time.time() + 60) is None
+
+
+def test_trip_is_detected_and_raises_fall_check_after_30s():
+    s = Session("trip")
+    _ingest_all(s, list(sim.generate(3, stumble=True)))
+    assert s.nav.strides[-1].stumble
+    assert s.gait()["stumbles"] == 1
+    assert s.check_after_stumble(time.time() + 5) is None          # too soon
+    info = s.check_after_stumble(time.time() + 31)
+    assert info and info["device_id"] == "trip" and info["peak_g"] >= 2.5
+    assert s.check_after_stumble(time.time() + 60) is None         # only once per stumble
+
+
+def test_fall_check_creates_a_caregiver_alert(monkeypatch):
+    s = Session("trip-api")
+    _ingest_all(s, list(sim.generate(3, stumble=True)))
+    monkeypatch.setitem(sonar_api.sessions, "trip-api", s)
+    import asyncio
+    raised = asyncio.run(sonar_api.check_once(time.time() + 31))
+    assert raised and raised[0]["device_id"] == "trip-api"
+    alerts = client.get("/alerts").json()
+    assert any(a["device_id"] == "trip-api" and a["kind"] == "fall" for a in alerts)
+    assert client.get("/sonar/trip-api/gait").json()["gait"]["stumbles"] == 1
