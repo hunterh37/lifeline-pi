@@ -49,22 +49,51 @@ static int batteryPct() {
   return constrain(map(mv, 3300, 4200, 0, 100), 0, 100);
 }
 
-// ── IMU (MPU-6050, raw registers, +/-2 g) ───────────────────────────────
-static bool imuBegin() {
-  Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
-  Wire.beginTransmission(MPU_ADDR);
-  Wire.write(0x6B); Wire.write(0);   // wake
+// ── IMU: auto-detects LSM6DS3 family (0x6A/0x6B) or MPU-6050 (0x68), +/-2 g ──
+enum class Imu { None, Mpu6050, Lsm6ds3 };
+static Imu imuType = Imu::None;
+static uint8_t imuAddr = 0;
+
+static bool i2cWrite(uint8_t addr, uint8_t reg, uint8_t val) {
+  Wire.beginTransmission(addr); Wire.write(reg); Wire.write(val);
   return Wire.endTransmission() == 0;
 }
 
+static int i2cRead8(uint8_t addr, uint8_t reg) {
+  Wire.beginTransmission(addr); Wire.write(reg);
+  if (Wire.endTransmission(false) != 0) return -1;
+  if (Wire.requestFrom(addr, (uint8_t)1) != 1) return -1;
+  return Wire.read();
+}
+
+static bool imuBegin() {
+  Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
+  const uint8_t lsmAddrs[] = {0x6A, 0x6B};
+  for (uint8_t a : lsmAddrs) {
+    int who = i2cRead8(a, 0x0F);                       // WHO_AM_I
+    if (who == 0x69 || who == 0x6A || who == 0x6C) {   // LSM6DS3 / LSM6DS3TR-C / LSM6DSO
+      imuAddr = a; imuType = Imu::Lsm6ds3;
+      i2cWrite(a, 0x12, 0x44);                         // CTRL3_C: block data update + auto-increment
+      return i2cWrite(a, 0x10, 0x40);                  // CTRL1_XL: 104 Hz, +/-2 g
+    }
+  }
+  if (i2cWrite(MPU_ADDR, 0x6B, 0)) { imuAddr = MPU_ADDR; imuType = Imu::Mpu6050; return true; }  // wake MPU-6050
+  return false;
+}
+
 static bool imuRead(float& ax, float& ay, float& az) {
-  Wire.beginTransmission(MPU_ADDR);
-  Wire.write(0x3B);
+  const bool lsm = imuType == Imu::Lsm6ds3;
+  Wire.beginTransmission(imuAddr);
+  Wire.write(lsm ? 0x28 : 0x3B);                       // first accel register
   if (Wire.endTransmission(false) != 0) return false;
-  if (Wire.requestFrom(MPU_ADDR, (uint8_t)6) != 6) return false;
+  if (Wire.requestFrom(imuAddr, (uint8_t)6) != 6) return false;
   int16_t r[3];
-  for (auto& v : r) v = (Wire.read() << 8) | Wire.read();
-  ax = r[0] / 16384.0f; ay = r[1] / 16384.0f; az = r[2] / 16384.0f;
+  for (auto& v : r) {
+    uint8_t a = Wire.read(), b = Wire.read();
+    v = lsm ? (int16_t)((b << 8) | a) : (int16_t)((a << 8) | b);  // LSM is little-endian
+  }
+  const float lsbPerG = lsm ? 16393.4f : 16384.0f;     // LSM6DS3: 0.061 mg/LSB at +/-2 g
+  ax = r[0] / lsbPerG; ay = r[1] / lsbPerG; az = r[2] / lsbPerG;
   return true;
 }
 
@@ -162,7 +191,7 @@ void setup() {
   pinMode(PIN_LED, OUTPUT); pinMode(PIN_BUZZER, OUTPUT); pinMode(PIN_VIBE, OUTPUT);
   signal(false);
   imuOk = imuBegin();
-  Serial.printf("\nLifeline ESP32 %s | IMU %s | relay %s\n", DEVICE_ID, imuOk ? "ok" : "NOT FOUND", RELAY_URL);
+  Serial.printf("\nLifeline ESP32 %s | IMU %s | relay %s\n", DEVICE_ID, !imuOk ? "NOT FOUND" : imuType == Imu::Lsm6ds3 ? "LSM6DS3 ok" : "MPU-6050 ok", RELAY_URL);
   wifiEnsure();
   chime();
 }
