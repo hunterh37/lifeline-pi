@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Lifeline brand, direction 04 "Steady" (docs/Lifeline-Brand-Styles.pdf, pages 5-7).
+/// EchoStep brand, direction 04 "Steady" (docs/EchoStep-Brand-Styles.pdf, pages 5-7).
 /// Seizure-safe rules: nothing flashes, no red alarms (urgency is steady amber plus words), low-glare surfaces.
 enum Brand {
     // Palette
@@ -112,16 +112,16 @@ struct LifelineMark: View {
     }
 }
 
-/// Mark plus "Lifeline" wordmark, used as the principal toolbar item.
+/// Mark plus "EchoStep" wordmark, used as the principal toolbar item.
 struct LifelineLockup: View {
     var body: some View {
         HStack(spacing: 8) {
             LifelineMark(size: 24)
-            Text("Lifeline").font(Brand.display(20, relativeTo: .headline)).tracking(0.6)
+            Text("EchoStep").font(Brand.display(20, relativeTo: .headline)).tracking(0.6)
                 .foregroundStyle(Brand.ink)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Lifeline")
+        .accessibilityLabel("EchoStep")
     }
 }
 

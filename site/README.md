@@ -1,4 +1,4 @@
-# site/ — EchoStep by Lifeline showcase
+# site/ — EchoStep showcase
 
 A one-page, Steady-branded website to run on a laptop behind the presentation, with the two demo videos.
 
@@ -17,7 +17,7 @@ arrows / space step by hand, `Esc` stops.
 | Why | The 11-seconds statistic (NCOA); pendants after vs EchoStep before |
 | Demo 1 · Map the room | `media/echostep-map-the-room.mp4` (34 s) |
 | System | Shoe pod → relay → iPhone, and the Research Studio, with live packets |
-| Demo 2 · Help, fast | `media/lifeline-help-fast.mp4` (31 s) |
+| Demo 2 · Help, fast | `media/echostep-help-fast.mp4` (31 s) |
 | Research | The Research Studio for investigators: 100 Hz traces, QC, pixelated camera + pose, live labels, session bundle |
 | Features, Built | What each part proves; stack, next steps, closing line |
 

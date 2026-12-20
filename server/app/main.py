@@ -14,7 +14,7 @@ from .notifier import Notifier
 from .sonar import api as sonar
 from . import device_settings, motion, stream
 
-app = FastAPI(title="Lifeline Relay", version="0.1.0")
+app = FastAPI(title="EchoStep Relay", version="0.1.0")
 
 alerts: dict[str, Alert] = {}
 clips: dict[str, dict] = {}          # alert id -> fall replay clip (app/motion.py)

@@ -132,7 +132,7 @@ def main():
                 except Exception as e:
                     print(f"[bridge] tunnel error: {e}")
             else:
-                if line.startswith("Lifeline ESP32 ") and not a.device:
+                if line.startswith(("EchoStep ESP32 ", "Lifeline ESP32 ")) and not a.device:
                     device = line.split()[2]
                 if line:
                     print(f"[esp32] {line}")

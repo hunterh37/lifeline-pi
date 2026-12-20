@@ -105,7 +105,7 @@ export function sessionJson(d: SessionData, studioVersion: string): Record<strin
   };
 }
 
-export const README = `Lifeline Research Studio session bundle (${SCHEMA})
+export const README = `EchoStep Research Studio session bundle (${SCHEMA})
 
 All t_host_ms columns are epoch milliseconds on the recording computer's clock.
 

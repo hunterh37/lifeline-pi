@@ -133,7 +133,7 @@ export default function App() {
         <div className="brand">
           <img src="/favicon.svg" alt="" />
           <div>
-            <h1>Lifeline</h1>
+            <h1>EchoStep</h1>
             <span className="brand-sub">Research Studio</span>
           </div>
         </div>

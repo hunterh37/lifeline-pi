@@ -23,7 +23,7 @@ targets:
     info:
       path: Lifeline/Info.plist
       properties:
-        CFBundleDisplayName: Lifeline
+        CFBundleDisplayName: EchoStep
         UILaunchScreen: {}
         UIBackgroundModes: [remote-notification]
         NSAppTransportSecurity:

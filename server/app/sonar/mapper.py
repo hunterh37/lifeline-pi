@@ -1,6 +1,6 @@
 """EchoStep sonar mapping: foot-mounted IMU dead reckoning + HC-SR04 echoes -> 3D voxel map + hazards.
 
-Pipeline (docs/Lifeline-EchoStep-Shoe-Concept.pdf, page 3):
+Pipeline (docs/EchoStep-Shoe-Concept.pdf, page 3):
   IMU 100 Hz -> orientation (gyro + Mahony gravity correction) -> step detection + ZUPT
   -> position (double integration between foot-flats, drift removed per stride)
   -> sonar range r projected as p = x + R(o + r*u) -> 5 cm log-odds voxels -> hazard rules.

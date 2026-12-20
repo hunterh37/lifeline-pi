@@ -155,8 +155,8 @@ function relay(t) {
 function calm(g, w, h) {
   g.fillStyle = C.haze; g.fillRect(0, 0, w, h);
   statusBar(g, w);
-  mark(g, w / 2 - 50, 98, 26);
-  text(g, 'Lifeline', w / 2 - 30, 107, { size: 22, weight: 600, color: C.indigo, track: 0.6 });
+  mark(g, w / 2 - 58, 98, 26);
+  text(g, 'EchoStep', w / 2 - 38, 107, { size: 22, weight: 600, color: C.indigo, track: 0.6 });
   text(g, 'Alerts', 26, 168, { size: 40, weight: 600, color: C.indigo });
   rrect(g, 18, 196, w - 36, 300, 24); g.fillStyle = C.white; g.fill();
   const pts = wavePoints(w / 2, 300, 110);
@@ -235,7 +235,7 @@ function phoneScreen(t) {
       g.save(); g.shadowColor = 'rgba(43,45,92,0.3)'; g.shadowBlur = 30; g.shadowOffsetY = 10;
       rrect(g, 14, y, w - 28, 112, 26); g.fillStyle = 'rgba(255,255,255,0.97)'; g.fill(); g.restore();
       mark(g, 50, y + 38, 30);
-      label(g, 'Lifeline', 76, y + 44, { color: C.muted, size: 12 });
+      label(g, 'EchoStep', 76, y + 44, { color: C.muted, size: 12 });
       text(g, 'now', w - 34, y + 44, { size: 15, color: C.muted, align: 'right' });
       rrect(g, 30, y + 60, 6, 38, 3); g.fillStyle = C.amber; g.fill();
       text(g, 'SOS from Mom', 48, y + 78, { size: 21, weight: 600, color: C.indigo });
@@ -279,8 +279,8 @@ function render(t) {
 
   caption(ctx, BEATS, t);
   progress(ctx, STEPS, t, { w: 1160, alpha: seg(t, 3.0, 3.6) * (1 - seg(t, T.end, T.end + 0.6)) });
-  card(ctx, 1 - seg(t, 2.5, 3.3), { kicker: 'Lifeline · demo 2 of 2', title: 'Help, fast', sub: 'One button. One tap. Help is coming.', draw: seg(t, 0.1, 1.5) });
-  card(ctx, seg(t, T.end, T.end + 0.9), { kicker: 'Lifeline · the Steady brand', title: 'Calm before, during and after.', sub: 'Shoe pod → relay → phone, and back, in seconds.', draw: seg(t, T.end + 0.3, T.end + 1.8) });
+  card(ctx, 1 - seg(t, 2.5, 3.3), { kicker: 'EchoStep · demo 2 of 2', title: 'Help, fast', sub: 'One button. One tap. Help is coming.', draw: seg(t, 0.1, 1.5) });
+  card(ctx, seg(t, T.end, T.end + 0.9), { kicker: 'EchoStep · the Steady brand', title: 'Calm before, during and after.', sub: 'Shoe pod → relay → phone, and back, in seconds.', draw: seg(t, T.end + 0.3, T.end + 1.8) });
 }
 
 boot(render, T.DUR);

@@ -29,7 +29,7 @@ class Notifier:
         self.tokens[token] = caregiver
 
     async def alert(self, alert: Alert):
-        title = TITLES.get(alert.kind, "Lifeline alert")
+        title = TITLES.get(alert.kind, "EchoStep alert")
         if alert.kind == "fall" and alert.confidence == "low":
             title = "Possible fall"
         body = f"{alert.device_id} needs help"

@@ -1,4 +1,4 @@
-"""Build docs/Lifeline-Final-Demo-Plan.pdf: the final demo and pitch plan for EchoStep
+"""Build docs/EchoStep-Final-Demo-Plan.pdf: the final demo and pitch plan for EchoStep
 (ESP32 shoe pod + relay + iPhone app), with run of show, stage layout, script and backups.
 
 Run: python3 docs/build_demo_pdf.py   (needs reportlab; uses macOS system fonts)
@@ -12,7 +12,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 
-OUT = Path(__file__).resolve().parent / "Lifeline-Final-Demo-Plan.pdf"
+OUT = Path(__file__).resolve().parent / "EchoStep-Final-Demo-Plan.pdf"
 W, H = landscape(letter)
 M = 40
 TOTAL = 12
@@ -91,7 +91,7 @@ def page(c, n, kicker, title, sub=None):
     c.setStrokeColor(RULE)
     c.setLineWidth(0.8)
     c.line(M, 30, W - M, 30)
-    text(c, M, 18, "EchoStep by Lifeline  \u00b7  Final demo plan", "Gill", 8.5, MUTED)
+    text(c, M, 18, "EchoStep  \u00b7  Final demo plan", "Gill", 8.5, MUTED)
     text(c, W - M, 18, f"{n} / {TOTAL}", "Gill", 8.5, MUTED, anchor="r")
 
 
@@ -491,7 +491,7 @@ def p_next(c):
 def main():
     c = canvas.Canvas(str(OUT), pagesize=(W, H))
     c.setTitle("EchoStep: Final Demo Plan")
-    c.setAuthor("Lifeline team")
+    c.setAuthor("EchoStep team")
     for fn in (p_cover, p_story, p_runshow, p_stage, p_features, p_brainstorm, p_script, p_risks, p_prep, p_wow, p_hard, p_next):
         fn(c)
         c.showPage()

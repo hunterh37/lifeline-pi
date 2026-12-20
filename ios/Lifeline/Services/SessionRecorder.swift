@@ -180,7 +180,7 @@ struct SessionRecorder {
     // MARK: Bundle
 
     static var sessionsFolder: URL {
-        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appending(path: "Lifeline Sessions", directoryHint: .isDirectory)
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appending(path: "EchoStep Sessions", directoryHint: .isDirectory)
     }
 
     /// Writes the bundle folder and returns its URL.
@@ -286,7 +286,7 @@ struct SessionRecorder {
             if restarts > 0 { add("Device restarts", "\(restarts)", "fail", "The device rebooted during the recording.") }
             if dupes > 0 { add("Resent samples", "\(dupes)", "info", "Samples that arrived twice. The copies were dropped.") }
         }
-        add("Camera", "not recorded", "warn", "Recorded in the Lifeline app, which has no camera track to check labels against.")
+        add("Camera", "not recorded", "warn", "Recorded in the EchoStep app, which has no camera track to check labels against.")
         if labels.isEmpty { add("Labels", "none", "warn", "Nothing was labeled.") }
         return c
     }
@@ -302,7 +302,7 @@ struct SessionRecorder {
         return [
             "schema": "lifeline.session/1",
             "session_id": sessionID,
-            "recorder": "Lifeline app \(appVersion) (\(Self.platform))",
+            "recorder": "EchoStep app \(appVersion) (\(Self.platform))",
             "participant": meta.participant, "form_factor": meta.formFactor.rawValue,
             "placement": meta.placement, "notes": meta.notes,
             "started_utc": ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: tStart / 1000)),
@@ -334,7 +334,7 @@ struct SessionRecorder {
     }
 
     static let readme = """
-    Lifeline session bundle (lifeline.session/1), recorded in the Lifeline app (no camera).
+    EchoStep session bundle (lifeline.session/1), recorded in the EchoStep app (no camera).
 
     All t_host_ms columns are epoch milliseconds on the recording computer's clock.
 

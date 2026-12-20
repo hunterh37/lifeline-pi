@@ -77,7 +77,7 @@ map. The firmware fires the two sonars alternately so they don't hear each other
 
 1. Flash: `cd esp32 && ./flash.sh` (copy `include/secrets.example.h` to `include/secrets.h` first for Wi-Fi).
 2. The boot banner shows what was found:
-   `Lifeline ESP32 esp32-pendant-001 | IMU ok | sonar #1 ok #2 - | EchoStep shoe mode | relay ...`
+   `EchoStep ESP32 esp32-pendant-001 | IMU ok | sonar #1 ok #2 - | EchoStep shoe mode | relay ...`
    - `IMU NOT FOUND`: check SDA 21 / SCL 22 / 3V3.
    - `sonar #1 -`: check 5 V on VCC, TRIG on 18, and the ECHO divider into 19.
 3. Relay: `make server`. Then either Wi-Fi (in `secrets.h`) or the **USB tether**:

@@ -1,4 +1,4 @@
-"""Build docs/Lifeline-Brand-Styles.pdf: four brand directions for Lifeline Pi, plus seizure-safe UX research.
+"""Build docs/EchoStep-Brand-Styles.pdf: four brand directions for EchoStep, plus seizure-safe UX research.
 
 Run: python3 docs/build_brand_pdf.py   (needs reportlab; uses macOS system fonts)
 """
@@ -11,7 +11,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 
-OUT = Path(__file__).resolve().parent / "Lifeline-Brand-Styles.pdf"
+OUT = Path(__file__).resolve().parent / "EchoStep-Brand-Styles.pdf"
 W, H = landscape(letter)
 M = 40
 TOTAL = 8
@@ -236,16 +236,16 @@ def wordmark(c, st, cx, y, size, color=None):
     k = st["key"]
     color = color or (st["c"][0] if k == "beacon" else st["c"][3] if k == "hearth" else st["ink"])
     if k == "beacon":
-        text(c, cx, y, "LIFELINE", "AvDemi", size, color, "c", space=size * 0.28)
+        text(c, cx, y, "ECHOSTEP", "AvDemi", size, color, "c", space=size * 0.28)
     elif k == "hearth":
         text(c, cx, y, "lifeline", "GeoBI", size * 1.25, color, "c")
     elif k == "steady":
-        text(c, cx, y, "Lifeline", "GillSB", size * 1.3, st["c"][0], "c", space=size * 0.06)
+        text(c, cx, y, "EchoStep", "GillSB", size * 1.3, st["c"][0], "c", space=size * 0.06)
     else:
-        w1 = pdfmetrics.stringWidth("LIFELINE", "FutB", size)
+        w1 = pdfmetrics.stringWidth("ECHOSTEP", "FutB", size)
         w2 = pdfmetrics.stringWidth("//PI", "MonoB", size * 0.8)
         x = cx - (w1 + w2 + 3) / 2
-        text(c, x, y, "LIFELINE", "FutB", size, color)
+        text(c, x, y, "ECHOSTEP", "FutB", size, color)
         text(c, x + w1 + 3, y, "//PI", "MonoB", size * 0.8, st["c"][1])
 
 
@@ -284,7 +284,7 @@ def phone(c, st, x, y, w, h):
         c.roundRect(cx0 + cw - 40, cy0 + ch - 22, 33, 11, 5.5, stroke=0, fill=1)
         text(c, cx0 + cw - 23.5, cy0 + ch - 18.8, "01:42", "Rnd", 6.3, col[0], "c")
     mark(c, st, cx0 + 15, cy0 + ch - 15, 7)
-    nm = "LIFELINE" if k != "hearth" else "lifeline"
+    nm = "ECHOSTEP" if k != "hearth" else "lifeline"
     text(c, cx0 + 27, cy0 + ch - 18, nm, st["label"][0], 6, st["muted"], space=0.6)
     if k != "steady":
         text(c, cx0 + cw - 8, cy0 + ch - 18, "now", st["body"][0], 6, st["muted"], "r")
@@ -350,7 +350,7 @@ def pendant(c, st, cx, cy, r):
 
 def footer(c, st, page):
     col = st["muted"] if st else HexColor("#8A8F98")
-    text(c, M, 22, "LIFELINE PI \u00b7 BRAND DIRECTIONS \u00b7 DECEMBER 2026", "AvMed", 6.5, col, space=1.2)
+    text(c, M, 22, "ECHOSTEP \u00b7 BRAND DIRECTIONS \u00b7 DECEMBER 2026", "AvMed", 6.5, col, space=1.2)
     text(c, W - M, 22, f"{page} / {TOTAL}", "AvMed", 6.5, col, "r")
 
 
@@ -359,7 +359,7 @@ def cover(c):
     c.setFillColor(HexColor("#F7F6F3"))
     c.rect(0, 0, W, H, stroke=0, fill=1)
     ink, muted = HexColor("#16181C"), HexColor("#6B6F78")
-    text(c, M, H - 70, "LIFELINE PI", "AvMed", 9, muted, space=2.4)
+    text(c, M, H - 70, "ECHOSTEP", "AvMed", 9, muted, space=2.4)
     text(c, M, H - 120, "Four brand directions", "AvDemi", 40, ink)
     para(c, M, H - 148,
          "One product, four distinct personalities. Each direction is a complete starting kit: logo mark, "
@@ -537,7 +537,7 @@ def compare(c):
     c.roundRect(M, 44, W - 2 * M, 56, 8, stroke=0, fill=1)
     text(c, M + 16, 82, "SUGGESTED USE", "AvMed", 7, muted, space=1.3)
     para(c, M + 16, 67,
-         "Signal wins the hackathon stage. If Lifeline Pi is for people with epilepsy, Steady is the only direction "
+         "Signal wins the hackathon stage. If EchoStep is for people with epilepsy, Steady is the only direction "
          "that is safe by default; its patterns (no flashing, no red alarms, a seizure timer) are worth keeping whichever look wins.",
          "AvReg", 9, ink, W - 2 * M - 32, 12)
     footer(c, None, TOTAL)
@@ -795,8 +795,8 @@ def screens_page(c, page):
 
 def main():
     c = canvas.Canvas(str(OUT), pagesize=(W, H))
-    c.setTitle("Lifeline Pi \u2014 Brand Directions")
-    c.setAuthor("Lifeline Pi")
+    c.setTitle("EchoStep \u2014 Brand Directions")
+    c.setAuthor("EchoStep")
     cover(c)
     c.showPage()
     for i, st in enumerate(STYLES):

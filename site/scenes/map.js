@@ -264,8 +264,8 @@ function mapScreen(t) {
   return (g, w, h) => {
     g.fillStyle = C.haze; g.fillRect(0, 0, w, h);
     statusBar(g, w);
-    mark(g, w / 2 - 50, 98, 26);
-    text(g, 'Lifeline', w / 2 - 30, 107, { size: 22, weight: 600, color: C.indigo, track: 0.6 });
+    mark(g, w / 2 - 58, 98, 26);
+    text(g, 'EchoStep', w / 2 - 38, 107, { size: 22, weight: 600, color: C.indigo, track: 0.6 });
     text(g, 'Map', 26, 168, { size: 40, weight: 600, color: C.indigo });
     label(g, 'EchoStep · walking', w - 26, 168, { color: C.teal, align: 'right', size: 12, alpha: t > T.lap1[0] ? 1 : 0.4 });
 
@@ -385,8 +385,8 @@ function render(t) {
   caption(ctx, BEATS, t);
   progress(ctx, STEPS, t, { w: 1160, alpha: seg(t, 3.0, 3.6) * (1 - seg(t, T.end, T.end + 0.6)) });
 
-  card(ctx, 1 - seg(t, 2.5, 3.3), { kicker: 'EchoStep by Lifeline · demo 1 of 2', title: 'Map the room', sub: 'Walk one lap. Watch the home appear.', draw: seg(t, 0.1, 1.5) });
-  card(ctx, seg(t, T.end, T.end + 0.9), { kicker: 'EchoStep by Lifeline', title: 'Sees the trip first.', sub: 'A sensor pod on the shoe. A map on the phone.', draw: seg(t, T.end + 0.3, T.end + 1.8) });
+  card(ctx, 1 - seg(t, 2.5, 3.3), { kicker: 'EchoStep · demo 1 of 2', title: 'Map the room', sub: 'Walk one lap. Watch the home appear.', draw: seg(t, 0.1, 1.5) });
+  card(ctx, seg(t, T.end, T.end + 0.9), { kicker: 'EchoStep', title: 'Sees the trip first.', sub: 'A sensor pod on the shoe. A map on the phone.', draw: seg(t, T.end + 0.3, T.end + 1.8) });
 }
 
 boot(render, T.DUR);

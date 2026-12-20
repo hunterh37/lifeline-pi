@@ -1,4 +1,4 @@
-"""Build docs/Lifeline-Concept.pdf (run: python3 docs/build_pdf.py). Needs reportlab."""
+"""Build docs/EchoStep-Concept.pdf (run: python3 docs/build_pdf.py). Needs reportlab."""
 import csv
 from pathlib import Path
 
@@ -11,7 +11,7 @@ from reportlab.platypus import (CondPageBreak, KeepTogether, PageBreak, Paragrap
                                 Spacer, Table, TableStyle)
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "docs" / "Lifeline-Concept.pdf"
+OUT = ROOT / "docs" / "EchoStep-Concept.pdf"
 RED = colors.HexColor("#D7263D")
 INK = colors.HexColor("#1B1B1E")
 MUTED = colors.HexColor("#5C6370")
@@ -50,7 +50,7 @@ def callout(text):
     story.append(t)
 
 # ── Cover ──────────────────────────────────────────────────────────────
-story += [Spacer(1, 1.8 * inch), Paragraph("Lifeline Pi", COVER_T), Spacer(1, 10),
+story += [Spacer(1, 1.8 * inch), Paragraph("EchoStep", COVER_T), Spacer(1, 10),
           Paragraph("A Life Alert-style emergency pendant built on Raspberry Pi,<br/>with a real-time iOS caregiver app", COVER_S),
           Spacer(1, 0.5 * inch),
           Paragraph("Hackathon Concept &amp; Planning Document", ParagraphStyle("x", parent=COVER_S, textColor=INK, fontSize=12)),
@@ -71,11 +71,11 @@ bullets(["<b>Cost and lock-in</b> \u2014 $30-$50/month contracts routed through 
          "<b>Caregiver blind spot</b> \u2014 family members are often the actual first responders, yet get the information last.",
          "<b>Wrong form factor</b> \u2014 a $400 smartwatch that must be charged nightly is a poor fit for many seniors."])
 P("2. Our solution", H1)
-P("<b>Lifeline Pi</b> is a wearable pendant (Raspberry Pi Zero 2 W) with a big SOS button and an IMU that detects falls. "
+P("<b>EchoStep</b> is a wearable pendant (Raspberry Pi Zero 2 W) with a big SOS button and an IMU that detects falls. "
   "Every alert gets a 15-second local countdown so the wearer can cancel false alarms, then goes to a lightweight relay "
   "server that instantly fans it out to an iOS app used by family and caregivers. The caregiver taps <i>I'm on it</i>, "
   "and the pendant chimes so the wearer knows help is coming.")
-table([["", "Life Alert-style service", "Smartwatch", "Lifeline Pi"],
+table([["", "Life Alert-style service", "Smartwatch", "EchoStep"],
        ["Upfront cost", "$0-$200", "$250-$450", "~$90 parts"],
        ["Monthly fee", "$30-$50", "Cellular plan optional", "$0 (self-hosted relay)"],
        ["Who is notified", "Call center", "Emergency contacts via SMS", "Family app: live push + status"],
@@ -152,7 +152,7 @@ P("6. Hardware list", H1)
 rows = list(csv.DictReader(open(ROOT / "hardware" / "BOM.csv")))
 data = [["Category", "Item", "Qty", "~USD", "Purpose"]]
 for r in rows:
-    data.append([r["category"], r["item"], r["qty"], f"${float(r['approx_unit_usd']):g}", r["purpose"]])
+    data.append([r["Category"], r["Item"], r["Qty"], f"${float(r['USD']):g}", r["Purpose"]])
 table(data, [0.95 * inch, 2.35 * inch, 0.4 * inch, 0.55 * inch, 2.25 * inch], font=8)
 story.append(Spacer(1, 6))
 P("Minimum pendant build is about <b>$90</b>; everything including optional parts and tools is about <b>$210</b>. "
@@ -204,7 +204,7 @@ bullets(["<b>Impact:</b> aging population, family caregivers, measurable time-to
          "<b>Next:</b> ESP32/nRF52 pendant for week-long battery, LTE-M, ML classifier on SisFall, Apple Watch companion, "
          "escalation ladder (family, then neighbor, then 911), HIPAA-aware hosting."])
 story.append(Spacer(1, 10))
-P("<i>Disclaimer: Lifeline Pi is a hackathon prototype, not a certified medical device or monitoring service.</i>", SMALL)
+P("<i>Disclaimer: EchoStep is a hackathon prototype, not a certified medical device or monitoring service.</i>", SMALL)
 
 
 def footer(canvas, doc):
@@ -213,7 +213,7 @@ def footer(canvas, doc):
     canvas.saveState()
     canvas.setFont("Helvetica", 8)
     canvas.setFillColor(MUTED)
-    canvas.drawString(inch, 0.55 * inch, "Lifeline Pi \u00b7 Hackathon concept")
+    canvas.drawString(inch, 0.55 * inch, "EchoStep \u00b7 Hackathon concept")
     canvas.drawRightString(letter[0] - inch, 0.55 * inch, f"Page {doc.page}")
     canvas.setStrokeColor(RED)
     canvas.line(inch, letter[1] - 0.6 * inch, letter[0] - inch, letter[1] - 0.6 * inch)
@@ -221,6 +221,6 @@ def footer(canvas, doc):
 
 
 SimpleDocTemplate(str(OUT), pagesize=letter, leftMargin=inch, rightMargin=inch, topMargin=0.85 * inch,
-                  bottomMargin=0.85 * inch, title="Lifeline Pi: Hackathon Concept", author="Lifeline Pi team").build(
+                  bottomMargin=0.85 * inch, title="EchoStep: Hackathon Concept", author="EchoStep team").build(
     story, onFirstPage=footer, onLaterPages=footer)
 print(f"wrote {OUT}")

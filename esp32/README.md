@@ -1,6 +1,6 @@
 # esp32/ — ESP32-WROOM-32 pendant firmware (PlatformIO)
 
-The Lifeline device firmware: SOS hold, 15 s cancel countdown, MPU-6050 fall detection, relay alerts, heartbeat, wait-for-ack chime. It runs for days on a battery and boots instantly.
+The EchoStep device firmware: SOS hold, 15 s cancel countdown, MPU-6050 fall detection, relay alerts, heartbeat, wait-for-ack chime. It runs for days on a battery and boots instantly.
 
 With HC-SR04 sonars wired (see [`../hardware/WIRING.md`](../hardware/WIRING.md)) the same board boots as the **EchoStep shoe pod**: it streams 100 Hz accel + gyro and sonar ranges to the relay's mapper, buzzes on trip warnings, and turns fall detection off (heel strikes look like falls). The mode is picked at boot, so press **EN** after plugging sonars in.
 

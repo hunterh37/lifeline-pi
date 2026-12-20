@@ -1,5 +1,5 @@
-// Shared drawing kit for the two demo videos. Brand: Lifeline direction 04 "Steady"
-// (docs/Lifeline-Brand-Styles.pdf, ios/Lifeline/Views/Brand.swift).
+// Shared drawing kit for the two demo videos. Brand: EchoStep direction 04 "Steady"
+// (docs/EchoStep-Brand-Styles.pdf, ios/Lifeline/Views/Brand.swift).
 // Seizure-safe by design: nothing flashes or strobes; every change eases in over >= 300 ms,
 // urgency is steady amber plus words, never red.
 //
@@ -80,7 +80,7 @@ export function wavePoints(cx, cy, r) {
   return pts;
 }
 
-/** The Lifeline mark: indigo rounded square, white settle wave, teal rest dot. */
+/** The EchoStep mark: indigo rounded square, white settle wave, teal rest dot. */
 export function mark(ctx, cx, cy, size, { reverse = false, alpha = 1, draw = 1 } = {}) {
   const r = size / 2;
   ctx.save();
@@ -103,7 +103,7 @@ export function mark(ctx, cx, cy, size, { reverse = false, alpha = 1, draw = 1 }
 
 export function lockup(ctx, x, y, size = 44, o = {}) {
   mark(ctx, x + size / 2, y, size, o);
-  text(ctx, 'Lifeline', x + size + 16, y + size * 0.3, { size: size * 0.82, weight: 600, track: 1, color: o.ink || C.white, alpha: o.alpha ?? 1 });
+  text(ctx, 'EchoStep', x + size + 16, y + size * 0.3, { size: size * 0.82, weight: 600, track: 1, color: o.ink || C.white, alpha: o.alpha ?? 1 });
 }
 
 /** Night-indigo stage with a soft purple glow; the same for every frame (no flicker). */

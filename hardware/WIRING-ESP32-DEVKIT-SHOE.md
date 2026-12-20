@@ -198,7 +198,7 @@ If upload sits at "Connecting…", hold **BOOT**, tap **EN**, and let go of BOOT
 The boot line should look like this:
 
 ```
-Lifeline ESP32 esp32-pendant-001 | IMU BMI160 | sonar #1 ok #2 - | EchoStep shoe mode | relay ...
+EchoStep ESP32 esp32-pendant-001 | IMU BMI160 | sonar #1 ok #2 - | EchoStep shoe mode | relay ...
 ```
 
 | If it says | Check |

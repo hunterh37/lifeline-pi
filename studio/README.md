@@ -1,4 +1,4 @@
-# studio/ — Lifeline Research Studio (web)
+# studio/ — EchoStep Research Studio (web)
 
 Live view of the raw IMU stream that devices send to the relay, with a data-quality panel, plus a
 session recorder: laptop camera with the person obfuscated, pose tracking, live activity labels, and a

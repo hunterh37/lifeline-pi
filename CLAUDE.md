@@ -1,4 +1,4 @@
-# Lifeline: rules for Claude
+# EchoStep: rules for Claude
 
 ## NO BRANCHES (HARD, user 2026-12-20)
 Work, commit and push directly on `main`. Never create a feature branch or a worktree branch.

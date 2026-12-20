@@ -1,4 +1,4 @@
-// EchoStep by Lifeline showcase: ambient waves, scroll reveals, the animated system diagram,
+// EchoStep showcase: ambient waves, scroll reveals, the animated system diagram,
 // an illustrative live Research Studio panel, and a stage mode for the projector.
 // Seizure-safe: every motion is slow and continuous; nothing flashes. Respects prefers-reduced-motion.
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;

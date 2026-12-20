@@ -1,4 +1,4 @@
-# Lifeline
+# EchoStep
 
 **A hackathon-built, Life Alert-style personal emergency response system.**
 An ESP32 pendant detects falls and SOS presses, a small relay server fans out alerts, and an iOS caregiver app gets a push notification within seconds, with a live status feed and one-tap acknowledge / call. Strap the same ESP32 to a shoe with an HC-SR04 sonar and it becomes **EchoStep**: every step sweeps the room, the relay builds a 3D map of the home, and the shoe buzzes before you reach a trip hazard.
@@ -21,7 +21,7 @@ An ESP32 pendant detects falls and SOS presses, a small relay server fans out al
 | [`ios/`](ios) | SwiftUI caregiver app (XcodeGen project): Alerts, live 3D **Map**, Devices, Settings. |
 | [`shared/`](shared) | JSON Schema for the alert/heartbeat contract. |
 | [`hardware/`](hardware) | Bill of materials and the [wiring map](hardware/WIRING.md) (sonar 1 + 2, IMU, button, buzzer). |
-| [`docs/`](docs) | Concept & planning PDFs (incl. [EchoStep shoe concept](docs/Lifeline-EchoStep-Shoe-Concept.pdf)) and their generators. |
+| [`docs/`](docs) | Concept & planning PDFs (incl. [EchoStep shoe concept](docs/EchoStep-Shoe-Concept.pdf)) and their generators. |
 
 ## Quick start
 

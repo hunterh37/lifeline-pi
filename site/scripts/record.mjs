@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FPS = 30;
-const VIDEOS = { map: { out: 'echostep-map-the-room', poster: 22.2 }, sos: { out: 'lifeline-help-fast', poster: 17.0 } };
+const VIDEOS = { map: { out: 'echostep-map-the-room', poster: 22.2 }, sos: { out: 'echostep-help-fast', poster: 17.0 } };
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 
 const args = process.argv.slice(2);

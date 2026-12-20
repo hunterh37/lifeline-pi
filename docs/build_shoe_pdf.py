@@ -1,4 +1,4 @@
-"""Build docs/Lifeline-EchoStep-Shoe-Concept.pdf: a shoe-mounted ultrasonic (HC-SR04) + IMU concept
+"""Build docs/EchoStep-Shoe-Concept.pdf: a shoe-mounted ultrasonic (HC-SR04) + IMU concept
 that turns every step into a sonar sweep and builds a 3D map of the home, lidar-style.
 
 Run: python3 docs/build_shoe_pdf.py   (reuses drawing helpers from build_market_pdf.py)
@@ -15,7 +15,7 @@ from build_market_pdf import (AMBER, BG, H, INK, M, MUTED, PANEL, RED, RULE, SKY
 from build_market_pdf import page_bg as _page_bg
 from build_market_pdf import title
 
-OUT = Path(__file__).resolve().parent / "Lifeline-EchoStep-Shoe-Concept.pdf"
+OUT = Path(__file__).resolve().parent / "EchoStep-Shoe-Concept.pdf"
 WHITE = X("#FFFFFF")
 CORAL = X("#FF6B5A")
 
@@ -183,7 +183,7 @@ def cover(c):
     room_cloud(c, W * 0.70, H * 0.14, 62, dense=1.1, hazards=False, path=False, seed=5)
     shoe(c, W * 0.47, 96, 1.35, pitch=8, beam_len=210)
     circ(c, M + 8, H - 52, 9, fill=RED); heart(c, M + 8, H - 52.5, 9, WHITE)
-    txt(c, M + 24, H - 56, "LIFELINE", "AvBold", 12, WHITE, cs=2.4)
+    txt(c, M + 24, H - 56, "ECHOSTEP", "AvBold", 12, WHITE, cs=2.4)
     label(c, M, H - 150, "New product concept · shoe-based", X("#B9A8FF"), 8)
     txt(c, M, H - 196, "EchoStep", "AvBold", 48, WHITE)
     para(c, M, H - 228, "Sonar in your shoe. Every step sweeps the room like a lidar, builds a 3D map of your home, and "
@@ -415,12 +415,12 @@ def proto_page(c, n):
 def experience_page(c, n):
     page_bg(c, n, "What the user gets")
     title(c, "06 · Six features from one sensor pair", "Warn, guide, measure, alert, report, remember",
-          "The local AI voice from the Lifeline Core speaks the warnings; the haptic buzz in the shoe works when nobody is listening.")
+          "The local AI voice from the EchoStep Core speaks the warnings; the haptic buzz in the shoe works when nobody is listening.")
     feats = [("Trip warning", "Approaching a mapped cord or rug edge: two short buzzes, then 'Careful, cord by the sofa.'", AMBER),
              ("Step and curb", "Drop of more than 8 cm detected ahead: long buzz plus 'Step down ahead.'", RED),
              ("Night path", "Getting up at 3 am in slippers: the map already knows the safe route to the bathroom.", VIOLET),
              ("Gait score", "Stride length, speed and variability from the same IMU; weekly steadiness trend to family.", TEAL),
-             ("Fall alert", "Shoe IMU sees impact, then a foot that stops moving: the Lifeline voice check-in starts.", RED),
+             ("Fall alert", "Shoe IMU sees impact, then a foot that stops moving: the EchoStep voice check-in starts.", RED),
              ("Home report", "Weekly map with hazards pinned, sent to family or an OT. 'Three new cords in the hallway.'", SKY)]
     cw = (W - 2 * M - 2 * 12) / 3
     for i, (h1, body, col) in enumerate(feats):
@@ -433,7 +433,7 @@ def experience_page(c, n):
         txt(c, x + 48, y + 104, h1, "AvBold", 11.4, INK)
         para(c, x + 16, y + 78, body, "AvReg", 8.8, MUTED, cw - 32, 12)
     bubble(c, M, 56, 300, "Careful, Margaret. There's a cord on the floor by the sofa, about two steps ahead.",
-           fill=VIOLET, ink=WHITE, who="Lifeline · from the shoe map", whocol=X("#E3DBFF"))
+           fill=VIOLET, ink=WHITE, who="EchoStep · from the shoe map", whocol=X("#E3DBFF"))
     notif(c, W - M - 260, 52, 260, "Weekly home report", "3 new hazards: hallway cord, bath mat edge, box by the door. Gait steady.", accent=TEAL)
 
 
@@ -532,7 +532,7 @@ def plan_page(c, n):
               ("C · Map", AMBER, [("0–2 h", "Project echoes to points; live 3D view in the browser"),
                                   ("2–4 h", "5 cm voxel grid; edge, drop, clutter rules"),
                                   ("4–6 h", "Top-down map to the ESP32-S3; 'new object' diff")]),
-              ("D · Voice + pitch", RED, [("0–2 h", "Hazard events to the Lifeline voice loop"),
+              ("D · Voice + pitch", RED, [("0–2 h", "Hazard events to the EchoStep voice loop"),
                                           ("2–4 h", "Script the warnings; family 'home report' card in the app"),
                                           ("4–6 h", "Rehearse: lap, warning, step-down, fall stomp")])]
     cw = (W - 2 * M - 3 * 12) / 4
@@ -552,7 +552,7 @@ def plan_page(c, n):
     dod = ["One lap around a table produces a recognizable 3D outline of the table and the walls",
            "A taped 'rug edge' and a box on the floor show up as pinned hazards on the map",
            "Walking toward the box a second time triggers a buzz and a spoken warning before the toe reaches it",
-           "A stomp-and-stop on the mat starts the Lifeline fall check-in and pushes to the iOS app"]
+           "A stomp-and-stop on the mat starts the EchoStep fall check-in and pushes to the iOS app"]
     y = 142
     for d in dod:
         rrect(c, M + 16, y - 1, 8, 8, 2, stroke=X("#B9A8FF"), lw=1.2)
@@ -573,7 +573,7 @@ def product_page(c, n):
         txt(c, x + 16, y + h - 30, nm, "AvBold", 14, INK)
         txt(c, x + 16, y + h - 46, sub, "AvMed", 8.6, MUTED)
         specs = (["Sensor window in the toe cap", "IMU + BLE SoC in the heel", "Wireless charging pad", "Months of battery"]
-                 if i == 0 else ["Soft upper, same toe sensor", "Lights a night path via Lifeline", "Washable shell", "Charges on the nightstand"])
+                 if i == 0 else ["Soft upper, same toe sensor", "Lights a night path via EchoStep", "Washable shell", "Charges on the nightstand"])
         yy = y + 150
         for s_ in specs:
             circ(c, x + 19, yy + 3, 2.2, fill=col)
@@ -585,12 +585,12 @@ def product_page(c, n):
     label(c, rx + 16, 432, "Kit part to production part", X("#B9A8FF"))
     swaps = [("HC-SR04", "Narrow-beam MEMS ultrasonic ToF in the toe"), ("MPU-6050", "Low-power 6-axis IMU in the heel"),
              ("Arduino Nano", "BLE SoC (nRF / ESP32-C6 class)"), ("Power bank", "Small Li-ion + wireless charging"),
-             ("Laptop map", "Lifeline Core runs the map and voice"), ("Buzzer", "Coin haptic motor in the insole")]
+             ("Laptop map", "EchoStep Core runs the map and voice"), ("Buzzer", "Coin haptic motor in the insole")]
     yy = 410
     for a, b in swaps:
         txt(c, rx + 16, yy, a, "AvDemi", 8.6, X("#FFB3B5"))
         yy = para(c, rx + 16, yy - 12, b, "AvReg", 8.2, WHITE, rw - 32, 10.8) - 8
-    para(c, rx + 16, 120, "Fits the Lifeline system: the shoe is another 'ear' for the Core, like Halo and Charm. "
+    para(c, rx + 16, 120, "Fits the EchoStep system: the shoe is another 'ear' for the Core, like Halo and Charm. "
          "Risks to test first: drift in real homes, comfort and weight in the toe, and whether seniors keep wearing it "
          "(the SmartSole experience says they do).", "AvReg", 8.2, X("#C9D3E6"), rw - 32, 11)
 
@@ -605,7 +605,7 @@ def sources_page(c, n):
            ("Falls on rugs and carpets, adults 65+ (37,991/yr; 72.8% at home)", "pubmed.ncbi.nlm.nih.gov/22868399"),
            ("Trips and slips ~1/3 of falls (combined estimate)", "helpguide.org/handbook/medical-alert-systems/fall-statistics"),
            ("Seniors reject devices that look medical; 18% wear PERS at all times", "theseniorlist.com/research/medical-alert-device-consumer-usage-study"),
-           ("Lifeline market deck and Sentinel prototype plan (companion documents)", "docs/Lifeline-Market-Concepts.pdf · docs/Lifeline-Sentinel-Prototype-Plan.pdf")]
+           ("EchoStep market deck and Sentinel prototype plan (companion documents)", "docs/EchoStep-Market-Concepts.pdf · docs/EchoStep-Sentinel-Prototype-Plan.pdf")]
     y = H - 150
     for i, (t, u) in enumerate(src):
         txt(c, M, y, f"{i + 1:02d}", "MonoB", 8, RED)
@@ -616,8 +616,8 @@ def sources_page(c, n):
 
 def main():
     c = canvas.Canvas(str(OUT), pagesize=(W, H))
-    c.setTitle("Lifeline EchoStep: Shoe Concept")
-    c.setAuthor("Lifeline")
+    c.setTitle("EchoStep: Shoe Concept")
+    c.setAuthor("EchoStep")
     cover(c); c.showPage()
     n = 2
     for fn in (why_page, gait_page, math_page, map_page, proto_page, experience_page, limits_page,

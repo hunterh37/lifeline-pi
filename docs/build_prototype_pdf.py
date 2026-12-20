@@ -1,6 +1,6 @@
-"""Build docs/Lifeline-Sentinel-Prototype-Plan.pdf: a buildable-today prototype plan that uses only
+"""Build docs/EchoStep-Sentinel-Prototype-Plan.pdf: a buildable-today prototype plan that uses only
 the hackathon kit (Arduino Uno/Nano, Raspberry Pi 3-5, Waveshare ESP32-S3 touch display,
-Microchip PyKit ruler, laptop + webcam, 37-in-1 sensor kit) plus the existing Lifeline repo.
+Microchip PyKit ruler, laptop + webcam, 37-in-1 sensor kit) plus the existing EchoStep repo.
 
 Run: python3 docs/build_prototype_pdf.py   (reuses drawing helpers from build_market_pdf.py)
 """
@@ -16,7 +16,7 @@ from build_market_pdf import (AMBER, BG, H, HAIR, INK, M, MUTED, NAVY, PANEL, RE
 from build_market_pdf import page_bg as _page_bg
 from build_market_pdf import title
 
-OUT = Path(__file__).resolve().parent / "Lifeline-Sentinel-Prototype-Plan.pdf"
+OUT = Path(__file__).resolve().parent / "EchoStep-Sentinel-Prototype-Plan.pdf"
 
 
 def page_bg(c, n, section):
@@ -26,7 +26,7 @@ def page_bg(c, n, section):
     txt(c, M + 74, H - 29, "·  SENTINEL PROTOTYPE PLAN", "AvMed", 7.5, MUTED, cs=1)
     c.setFillColor(BG)
     c.rect(M, 10, 520, 14, stroke=0, fill=1)
-    txt(c, M, 18, "Planning document, Dec 2026. Uses only the hackathon kit plus the existing Lifeline repo. "
+    txt(c, M, 18, "Planning document, Dec 2026. Uses only the hackathon kit plus the existing EchoStep repo. "
         "Thresholds are starting points to tune on the rig.", "AvReg", 6.6, MUTED)
 
 
@@ -144,7 +144,7 @@ def cover(c):
     tv_remote(c, hx + hw - 60, hy + 76, 0.9)
     txt(c, hx + hw - 48, hy + 64, "TV remote = help button", "AvDemi", 6.4, MUTED, "c")
     circ(c, M + 8, H - 52, 9, fill=RED); heart(c, M + 8, H - 52.5, 9, white_())
-    txt(c, M + 24, H - 56, "LIFELINE", "AvBold", 12, white_(), cs=2.4)
+    txt(c, M + 24, H - 56, "ECHOSTEP", "AvBold", 12, white_(), cs=2.4)
     label(c, M, H - 150, "Prototype plan · buildable today with the hackathon kit", X("#B9A8FF"), 8)
     txt(c, M, H - 196, "Sentinel", "AvBold", 46, white_())
     para(c, M, H - 226, "A room that hears a fall, asks if you're okay, and turns the things already in the house "
@@ -152,7 +152,7 @@ def cover(c):
     y = 168
     for k, v in (("Hardware", "Uno sensor hub · laptop or Pi 5 brain · ESP32-S3 face"),
                  ("AI", "whisper.cpp > local LLM > TTS, all on-device"),
-                 ("Reuses", "Lifeline relay server, iOS caregiver app, IMU pendant"),
+                 ("Reuses", "EchoStep relay server, iOS caregiver app, IMU pendant"),
                  ("Demo length", "3 minutes, 4 live scenarios")):
         label(c, M, y, k, X("#8EA0C2"), 6.8)
         txt(c, M, y - 15, v, "AvDemi", 10.5, white_())
@@ -649,8 +649,8 @@ def next_page(c, n):
 
 def main():
     c = canvas.Canvas(str(OUT), pagesize=(W, H))
-    c.setTitle("Lifeline Sentinel: Prototype Plan")
-    c.setAuthor("Lifeline")
+    c.setTitle("EchoStep Sentinel: Prototype Plan")
+    c.setAuthor("EchoStep")
     cover(c); c.showPage()
     n = 2
     for fn in (inventory_page, novelty_page, scene_page, fusion_page, arch_page, wiring_page, flow_page,

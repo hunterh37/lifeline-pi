@@ -1,5 +1,5 @@
-"""Build docs/Lifeline-Market-Concepts.pdf: competitor research, market gaps and
-vector-illustrated hardware concepts for Lifeline, built around a local AI voice.
+"""Build docs/EchoStep-Market-Concepts.pdf: competitor research, market gaps and
+vector-illustrated hardware concepts for EchoStep, built around a local AI voice.
 
 Run: python3 docs/build_market_pdf.py   (needs reportlab; uses macOS system fonts)
 All illustrations are drawn as vectors with reportlab primitives (no raster images).
@@ -14,7 +14,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 
-OUT = Path(__file__).resolve().parent / "Lifeline-Market-Concepts.pdf"
+OUT = Path(__file__).resolve().parent / "EchoStep-Market-Concepts.pdf"
 W, H = landscape(letter)
 M = 36
 
@@ -174,7 +174,7 @@ def notif(c, x, y, w, title, body, accent=RED):
     rrect(c, x, y, w, h, 11, fill=PANEL)
     circ(c, x + 14, y + h - 14, 6.5, fill=accent)
     heart(c, x + 14, y + h - 14.5, 6, white)
-    txt(c, x + 26, y + h - 16.5, "LIFELINE  ·  now", "AvDemi", 6.4, MUTED)
+    txt(c, x + 26, y + h - 16.5, "ECHOSTEP  ·  now", "AvDemi", 6.4, MUTED)
     txt(c, x + 26, y + h - 27, title, "AvDemi", 8.4, INK)
     para(c, x + 26, y + h - 37.5, body, "AvReg", 7.6, MUTED, w - 34, 10)
     return h
@@ -250,7 +250,7 @@ def page_bg(c, n, section):
     c.rect(0, 0, W, H, stroke=0, fill=1)
     circ(c, M + 6, H - 26, 6, fill=RED)
     heart(c, M + 6, H - 26.5, 6, white)
-    txt(c, M + 18, H - 29, "LIFELINE", "AvBold", 8, INK, cs=1.6)
+    txt(c, M + 18, H - 29, "ECHOSTEP", "AvBold", 8, INK, cs=1.6)
     txt(c, M + 74, H - 29, "·  MARKET GAPS & HARDWARE CONCEPTS", "AvMed", 7.5, MUTED, cs=1)
     txt(c, W - M, H - 29, section.upper(), "AvDemi", 7.2, MUTED, "r", cs=1.2)
     c.setStrokeColor(RULE)
@@ -338,7 +338,7 @@ def ill_core(c, x, y, w, h):
            tail="bl", who="Margaret", whocol=MUTED)
     bubble(c, x + 16, y + h - 84, 196,
            "Let's sit for a minute and sip some water. Your blood-pressure pill was at 8. Want me to tell Sarah?",
-           fill=VIOLET, ink=white, tail="br", who="Lifeline · on-device", whocol=X("#E3DBFF"))
+           fill=VIOLET, ink=white, tail="br", who="EchoStep · on-device", whocol=X("#E3DBFF"))
     cx = x + 18
     for s, col in (("Local LLM", VIOLET), ("No cloud audio", INK), ("Works offline", TEAL)):
         cx += chip(c, cx, y + 16, s, col) + 6
@@ -395,7 +395,7 @@ def ill_halo(c, x, y, w, h):
         c.circle(px - 8 + rnd.random() * 112, py + rnd.random() * 26, 1.3, stroke=0, fill=1)
     c.restoreState()
     bubble(c, nx + 34, y + h - 112, 176, "Margaret, I saw you go down. Are you hurt? Just say yes or no.",
-           fill=VIOLET, ink=white, tail="tl", who="Lifeline", whocol=X("#E3DBFF"))
+           fill=VIOLET, ink=white, tail="tl", who="EchoStep", whocol=X("#E3DBFF"))
     bubble(c, px + 112, py + 44, 120, "My hip... I can't get up.", tail="bl", who="Margaret")
     notif(c, x + 16, y + h - 112, 176, "Fall · Living room",
           "Margaret says hip pain, can't stand. Calling Sarah now.")
@@ -503,7 +503,7 @@ def ill_charm(c, x, y, w, h):
         c.line(px, py, lx, ly); c.restoreState()
         circ(c, px, py, 2.2, fill=INK)
         txt(c, lx + (4 if anchor == "l" else -4), ly - 3, s, "AvMed", 7.8, INK, anchor)
-    call(cx + 22, cy - 4, cx + 96, cy - 30, "Hold: talk to Lifeline")
+    call(cx + 22, cy - 4, cx + 96, cy - 30, "Hold: talk to EchoStep")
     call(cx + 36, cy - 40, cx + 96, cy - 62, "Mic + haptic, IP68 shower-safe")
     call(cx - 40, cy + 30, cx - 70, cy + 104, "BLE only: no SIM, no fee", "r")
     call(cx - 30, cy - 56, cx - 70, cy - 104, "Self-tests daily", "r")
@@ -612,7 +612,7 @@ def ill_stride(c, x, y, w, h):
     txt(c, gx + 12, gy + 4, "Illustrative data", "AvReg", 6, MUTED)
     bubble(c, x + 190, gy + gh + 22, w - 214,
            "Your walks have been slower this month. Want me to book the balance class Dr. Lee mentioned?",
-           fill=VIOLET, ink=white, tail="bl", who="Lifeline", whocol=X("#E3DBFF"))
+           fill=VIOLET, ink=white, tail="bl", who="EchoStep", whocol=X("#E3DBFF"))
 
 
 def ill_airguard(c, x, y, w, h):
@@ -643,7 +643,7 @@ def ill_airguard(c, x, y, w, h):
         rrect(c, tx + i * seg, ty, seg - 6, 24, 12, fill=col)
         txt(c, tx + i * seg + (seg - 6) / 2, ty + 8, s, "AvDemi", 7.6, white, "c")
     bubble(c, x + w - 210, y + h - 92, 190, "You're cushioned. Stay still a moment. Anything hurt?",
-           fill=VIOLET, ink=white, tail="bl", who="Lifeline", whocol=X("#E3DBFF"))
+           fill=VIOLET, ink=white, tail="bl", who="EchoStep", whocol=X("#E3DBFF"))
 
 
 ILLS = {"core": ill_core, "halo": ill_halo, "tide": ill_tide, "charm": ill_charm,
@@ -656,7 +656,7 @@ CONCEPTS = [
          line="The private AI voice that lives in the home",
          gap="Gap 7: lonely, unheard, cloud-only AI",
          what="A tabletop hub running a streaming speech model fully on-device. It holds the conversation, the memory and the "
-              "safety logic for every Lifeline sensor in the house. A big physical help button stays on top for anyone who will not talk to a machine.",
+              "safety logic for every EchoStep sensor in the house. A big physical help button stays on top for anyone who will not talk to a machine.",
          why=[("Safety + companion in one box", "ElliQ is a companion with no fall sensing; PERS bases are dumb speakerphones."),
               ("Nothing leaves the house", "No cloud audio from bedrooms and bathrooms; it keeps working when the internet is down."),
               ("No per-minute AI bill", "Local inference makes a $0 required monthly fee possible.")],
@@ -719,7 +719,7 @@ CONCEPTS = [
                "Ours is cheaper to make, prettier, self-testing and part of a whole-home system."),
          non=("Apple Watch", "No monthly fee for fall alerts",
               "Strong fall detection with no fee, but costly, needs daily charging, and many seniors will not wear one.",
-              "Lifeline integrates: Apple Watch users can join the same alert chain.")),
+              "EchoStep integrates: Apple Watch users can join the same alert chain.")),
     dict(key="night", num="05", name="NIGHTLINE", accent=AMBER,
          line="Night-time safety: bed exits, wandering and seizure-like motion",
          gap="Gaps 2 & 6: night falls and no prevention",
@@ -736,7 +736,7 @@ CONCEPTS = [
                "Ours is an affordable whole-night safety layer, not a medical seizure device (yet)."),
          non=("Empatica EpiMonitor", "Rx required; about one week of battery",
               "FDA-cleared wrist monitor for generalized tonic-clonic seizures.",
-              "Partner path: ingest their alerts into the Lifeline voice and caregiver chain.")),
+              "Partner path: ingest their alerts into the EchoStep voice and caregiver chain.")),
     dict(key="stride", num="06", name="STRIDE", accent=TEAL,
          line="Smart insoles that predict a fall weeks before it happens",
          gap="Gap 6: everyone detects, no one prevents",
@@ -832,7 +832,7 @@ def cover(c):
     circ(c, hx + 60, hy + 41, 3.2, fill=RED)
     bubble(c, hx + 14, hy + 196, 150, "Good morning, Margaret. Sleep okay?", fill=VIOLET, ink=white, tail="bl", size=8.4)
     circ(c, M + 8, H - 52, 9, fill=RED); heart(c, M + 8, H - 52.5, 9, white)
-    txt(c, M + 24, H - 56, "LIFELINE", "AvBold", 12, white, cs=2.4)
+    txt(c, M + 24, H - 56, "ECHOSTEP", "AvBold", 12, white, cs=2.4)
     label(c, M, H - 150, "Competitive research · market gaps · hardware concepts", X("#B9A8FF"), 8)
     txt(c, M, H - 196, "Beyond the", "AvBold", 46, white)
     txt(c, M, H - 246, "$50 button.", "AvBold", 46, white)
@@ -840,7 +840,7 @@ def cover(c):
          "private on-device AI voice, that a $50 Amazon pendant cannot copy.", "AvReg", 12.5, X("#C9D3E6"), 330, 18)
     y = 120
     for k, v in (("Searches & sources", "28 cited sources, Dec 2026"), ("Concepts", "7 devices · 1 local AI platform"),
-                 ("Recommendation", "Lifeline Home: Core + Halo + Charm")):
+                 ("Recommendation", "EchoStep Home: Core + Halo + Charm")):
         label(c, M, y, k, X("#8EA0C2"), 6.8)
         txt(c, M, y - 15, v, "AvDemi", 10.5, white)
         y -= 36
@@ -920,7 +920,7 @@ def landscape_page(c, n):
     lx, ly = gx + 0.80 * gw, gy + 0.80 * gh - 20
     glow(c, lx, ly, 30, VIOLET, a=0.5)
     circ(c, lx, ly, 8, fill=VIOLET); heart(c, lx, ly - 0.5, 8, white)
-    txt(c, lx, ly - 22, "Lifeline Home", "AvBold", 9, INK, "c")
+    txt(c, lx, ly - 22, "EchoStep Home", "AvBold", 9, INK, "c")
     # legend / read-out
     rx, rw = gx + gw + 30, W - M - (gx + gw + 30)
     label(c, rx, H - 168, "How to read it", RED)
@@ -1045,12 +1045,12 @@ def ai_page(c, n):
 def story_page(c, n):
     page_bg(c, n, "How it feels")
     title(c, "05 · A fall, minute by minute", "What a $50 pendant cannot do",
-          "Same afternoon, two outcomes. Top: today's Amazon pendant, if it is being worn at all. Bottom: Lifeline Home with nothing worn.")
+          "Same afternoon, two outcomes. Top: today's Amazon pendant, if it is being worn at all. Bottom: EchoStep Home with nothing worn.")
     y0 = H - 150
     rrect(c, M, y0 - 50, W - 2 * M, 44, 12, fill=PANEL)
     rrect(c, M, y0 - 50, 5, 44, 2.5, fill=RED)
     label(c, M + 16, y0 - 24, "Today: $50 pendant", RED)
-    label(c, M, 364, "With Lifeline Home: nothing worn", VIOLET)
+    label(c, M, 364, "With EchoStep Home: nothing worn", VIOLET)
     steps = ["2:14  Falls in the living room; the pendant is on the nightstand.", "2:14–5:40  Long lie. No alert is ever sent.",
              "5:40  Daughter calls; no answer. Drives over.", "6:30  Found on the floor; ambulance; hospital stay."]
     sw = (W - 2 * M - 140) / 4
@@ -1245,7 +1245,7 @@ def matrix_page(c, n):
 
 def rec_page(c, n):
     page_bg(c, n, "Recommendation")
-    title(c, "08 · Recommendation", "Ship 'Lifeline Home': Core + 2 Halo + Charm",
+    title(c, "08 · Recommendation", "Ship 'EchoStep Home': Core + 2 Halo + Charm",
           "Lead with the AI voice and ambient detection. Use Charm only to meet Amazon on price at the door, not to compete with it.")
     cw = (W - 2 * M - 2 * 14) / 3
     cards = [
@@ -1319,8 +1319,8 @@ def sources_page(c, n):
 
 def main():
     c = canvas.Canvas(str(OUT), pagesize=(W, H))
-    c.setTitle("Lifeline: Market Gaps & Hardware Concepts")
-    c.setAuthor("Lifeline")
+    c.setTitle("EchoStep: Market Gaps & Hardware Concepts")
+    c.setAuthor("EchoStep")
     cover(c); c.showPage()
     n = 2
     for fn in (market_page, landscape_page, gaps_page, ai_page, story_page):

@@ -1,4 +1,4 @@
-// Lifeline Pi: ESP32 pendant firmware. Same relay API as device/ (Pi).
+// EchoStep: ESP32 pendant firmware. Same relay API as device/ (Pi).
 // Research stream: a sampler task reads accel+gyro at 100 Hz and the net task POSTs every sample
 // to the relay's /stream (Wi-Fi) or prints it for server/serial_bridge.py (USB, `make bridge`). The Research
 // Studio plots it live. Set LIFELINE_STREAM 0 in secrets.h to turn the stream off.
@@ -747,7 +747,7 @@ void setup() {
   sonarBegin();
   bootId = esp_random();
   Serial.printf("[sound] volume %u%%\n", volumePct);
-  Serial.printf("\nLifeline ESP32 %s | IMU %s | sonar #1 %s #2 %s | %s | relay %s\n", DEVICE_ID,
+  Serial.printf("\nEchoStep ESP32 %s | IMU %s | sonar #1 %s #2 %s | %s | relay %s\n", DEVICE_ID,
                 imuOk ? imuName() : "NOT FOUND", sonars[0].present ? "ok" : "-", sonars[1].present ? "ok" : "-",
                 shoeMode ? "EchoStep shoe mode" : "pendant mode", RELAY_URL);
   if (strcmp(WIFI_SSID, "your-wifi-or-hotspot") != 0) wifiEnsure();

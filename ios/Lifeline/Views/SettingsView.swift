@@ -34,11 +34,11 @@ struct SettingsView: View {
                     HStack(spacing: 12) {
                         LifelineMark(size: 36)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Lifeline").font(Brand.display(20, relativeTo: .headline)).foregroundStyle(Brand.ink)
+                            Text("EchoStep").font(Brand.display(20, relativeTo: .headline)).foregroundStyle(Brand.ink)
                             Text("Calm before, during and after.").font(Brand.body(15)).foregroundStyle(Brand.purple)
                         }
                     }
-                    Text("Lifeline is a hackathon prototype and is not a certified medical alert service. Always call emergency services in a real emergency.")
+                    Text("EchoStep is a hackathon prototype and is not a certified medical alert service. Always call emergency services in a real emergency.")
                         .font(Brand.body(13, relativeTo: .footnote)).foregroundStyle(Brand.muted)
                 }
                 .listRowBackground(Brand.card)
