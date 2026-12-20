@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 700" font-family="Helvetica, Arial, sans-serif">
+  <rect width="1100" height="700" fill="#0F172A"/>
+  <text x="40" y="48" fill="#F8FAFC" font-size="26" font-weight="700">EchoStep wiring map · ESP32-WROOM-32</text>
+  <text x="40" y="74" fill="#94A3B8" font-size="14">Sonar 1 (toe) required · Sonar 2 (side 45°) optional · ECHO lines go through a 1 kΩ / 2 kΩ divider (5 V → 3.3 V)</text>
+
+  <!-- ESP32 board -->
+  <rect x="420" y="130" width="260" height="440" rx="14" fill="#1E293B" stroke="#334155" stroke-width="2"/>
+  <rect x="505" y="140" width="90" height="60" rx="4" fill="#0B1220" stroke="#475569"/>
+  <text x="550" y="176" fill="#94A3B8" font-size="12" text-anchor="middle">WROOM-32</text>
+  <text x="550" y="555" fill="#F8FAFC" font-size="15" font-weight="700" text-anchor="middle">ESP32 DevKit</text>
+  <rect x="525" y="568" width="50" height="16" rx="3" fill="#475569"/>
+  <text x="550" y="600" fill="#94A3B8" font-size="11" text-anchor="middle">USB (power + tether)</text>
+
+  <!-- left pins -->
+  <g font-size="13" fill="#E2E8F0">
+    <circle cx="420" cy="240" r="6" fill="#EF4444"/><text x="432" y="245">5V / VIN</text>
+    <circle cx="420" cy="290" r="6" fill="#22D3EE"/><text x="432" y="295">GPIO18 (TRIG 1)</text>
+    <circle cx="420" cy="340" r="6" fill="#F59E0B"/><text x="432" y="345">GPIO19 (ECHO 1)</text>
+    <circle cx="420" cy="390" r="6" fill="#64748B"/><text x="432" y="395">GND</text>
+    <circle cx="420" cy="450" r="6" fill="#A78BFA"/><text x="432" y="455">3V3</text>
+    <circle cx="420" cy="490" r="6" fill="#34D399"/><text x="432" y="495">GPIO21 (SDA)</text>
+    <circle cx="420" cy="530" r="6" fill="#F472B6"/><text x="432" y="535">GPIO22 (SCL)</text>
+  </g>
+  <!-- right pins -->
+  <g font-size="13" fill="#E2E8F0" text-anchor="end">
+    <circle cx="680" cy="240" r="6" fill="#EF4444"/><text x="668" y="245">5V / VIN</text>
+    <circle cx="680" cy="290" r="6" fill="#22D3EE"/><text x="668" y="295">(TRIG 2) GPIO16</text>
+    <circle cx="680" cy="340" r="6" fill="#F59E0B"/><text x="668" y="345">(ECHO 2) GPIO17</text>
+    <circle cx="680" cy="390" r="6" fill="#64748B"/><text x="668" y="395">GND</text>
+  </g>
+
+  <!-- HC-SR04 #1 -->
+  <g>
+    <rect x="40" y="200" width="210" height="220" rx="12" fill="#1D4ED8" stroke="#60A5FA" stroke-width="2"/>
+    <circle cx="75" cy="268" r="26" fill="#CBD5E1" stroke="#475569" stroke-width="3"/>
+    <circle cx="140" cy="268" r="26" fill="#CBD5E1" stroke="#475569" stroke-width="3"/>
+    <text x="145" y="226" fill="#F8FAFC" font-size="14" font-weight="700" text-anchor="middle">HC-SR04 #1 · TOE</text>
+    <text x="108" y="318" fill="#BFDBFE" font-size="12" text-anchor="middle">forward, 15° down</text>
+    <g font-size="12" fill="#F8FAFC">
+      <text x="228" y="245" text-anchor="end">VCC</text>
+      <text x="228" y="295" text-anchor="end">TRIG</text>
+      <text x="228" y="345" text-anchor="end">ECHO</text>
+      <text x="228" y="395" text-anchor="end">GND</text>
+    </g>
+  </g>
+  <!-- wires #1 -->
+  <g stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M250 240 H420" stroke="#EF4444"/>
+    <path d="M250 290 H420" stroke="#22D3EE"/>
+    <path d="M250 340 H290" stroke="#F59E0B"/>
+    <path d="M340 340 H420" stroke="#F59E0B"/>
+    <path d="M250 390 H420" stroke="#64748B"/>
+    <path d="M370 340 V355" stroke="#F59E0B"/>
+    <path d="M370 375 V390" stroke="#64748B"/>
+  </g>
+  <!-- divider #1 -->
+  <rect x="290" y="331" width="50" height="18" rx="3" fill="#FDE68A" stroke="#B45309"/>
+  <text x="315" y="344" fill="#78350F" font-size="11" font-weight="700" text-anchor="middle">1 kΩ</text>
+  <rect x="362" y="355" width="16" height="20" rx="3" fill="#FDE68A" stroke="#B45309"/>
+  <text x="384" y="370" fill="#FDE68A" font-size="11" font-weight="700">2 kΩ</text>
+  <circle cx="370" cy="340" r="4" fill="#F59E0B"/><circle cx="370" cy="390" r="4" fill="#64748B"/>
+
+  <!-- HC-SR04 #2 -->
+  <g>
+    <rect x="850" y="200" width="210" height="220" rx="12" fill="#1D4ED8" stroke="#60A5FA" stroke-width="2" stroke-dasharray="8 5"/>
+    <circle cx="965" cy="268" r="26" fill="#CBD5E1" stroke="#475569" stroke-width="3"/>
+    <circle cx="1030" cy="268" r="26" fill="#CBD5E1" stroke="#475569" stroke-width="3"/>
+    <text x="955" y="226" fill="#F8FAFC" font-size="14" font-weight="700" text-anchor="middle">HC-SR04 #2 · SIDE</text>
+    <text x="997" y="318" fill="#BFDBFE" font-size="11" text-anchor="middle">45° left, 15° down</text><text x="997" y="334" fill="#BFDBFE" font-size="11" text-anchor="middle">(optional)</text>
+    <g font-size="12" fill="#F8FAFC">
+      <text x="872" y="245">VCC</text>
+      <text x="872" y="295">TRIG</text>
+      <text x="872" y="345">ECHO</text>
+      <text x="872" y="395">GND</text>
+    </g>
+  </g>
+  <!-- wires #2 -->
+  <g stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M680 240 H850" stroke="#EF4444"/>
+    <path d="M680 290 H850" stroke="#22D3EE"/>
+    <path d="M680 340 H760" stroke="#F59E0B"/>
+    <path d="M810 340 H850" stroke="#F59E0B"/>
+    <path d="M680 390 H850" stroke="#64748B"/>
+    <path d="M730 340 V355" stroke="#F59E0B"/>
+    <path d="M730 375 V390" stroke="#64748B"/>
+  </g>
+  <rect x="760" y="331" width="50" height="18" rx="3" fill="#FDE68A" stroke="#B45309"/>
+  <text x="785" y="344" fill="#78350F" font-size="11" font-weight="700" text-anchor="middle">1 kΩ</text>
+  <rect x="722" y="355" width="16" height="20" rx="3" fill="#FDE68A" stroke="#B45309"/>
+  <text x="716" y="370" fill="#FDE68A" font-size="11" font-weight="700" text-anchor="end">2 kΩ</text>
+  <circle cx="730" cy="340" r="4" fill="#F59E0B"/><circle cx="730" cy="390" r="4" fill="#64748B"/>
+
+  <!-- MPU-6050 -->
+  <rect x="40" y="450" width="210" height="110" rx="12" fill="#7C3AED" stroke="#C4B5FD" stroke-width="2"/>
+  <text x="145" y="478" fill="#F8FAFC" font-size="14" font-weight="700" text-anchor="middle">MPU-6050 · HEEL</text>
+  <text x="145" y="498" fill="#DDD6FE" font-size="11" text-anchor="middle">X arrow → toe</text>
+  <g font-size="12" fill="#F8FAFC">
+    <text x="228" y="515" text-anchor="end">VCC</text>
+    <text x="228" y="533" text-anchor="end">SDA</text>
+    <text x="228" y="551" text-anchor="end">SCL</text>
+  </g>
+  <g stroke-width="3" fill="none" stroke-linecap="round">
+    <path d="M250 511 H330 V450 H420" stroke="#A78BFA"/>
+    <path d="M250 529 H350 V490 H420" stroke="#34D399"/>
+    <path d="M250 547 H370 V530 H420" stroke="#F472B6"/>
+  </g>
+  <text x="145" y="580" fill="#94A3B8" font-size="11" text-anchor="middle">GND → ESP32 GND</text>
+
+  <!-- legend -->
+  <g font-size="12" fill="#CBD5E1">
+    <rect x="720" y="470" width="340" height="150" rx="10" fill="#111827" stroke="#334155"/>
+    <text x="736" y="494" font-weight="700" fill="#F8FAFC">Why the divider?</text>
+    <text x="736" y="516">HC-SR04 ECHO outputs 5 V; ESP32 pins take 3.3 V.</text>
+    <text x="736" y="536">ECHO → 1 kΩ → GPIO pin → 2 kΩ → GND</text>
+    <text x="736" y="556">gives 5 × 2/3 = 3.3 V at the pin.</text>
+    <text x="736" y="582" font-weight="700" fill="#F8FAFC">Firmware</text>
+    <text x="736" y="602">Boots in shoe mode when sensor 1 answers.</text>
+  </g>
+</svg>

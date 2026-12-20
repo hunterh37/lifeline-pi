@@ -1,6 +1,6 @@
 // Lifeline Pi: ESP32 pendant firmware. Same relay API as device/ (Pi).
 // Research stream: a sampler task reads accel+gyro at 100 Hz and the net task POSTs every sample
-// to the relay's /stream (Wi-Fi) or prints it for server/serial_bridge.py (USB). The Research
+// to the relay's /stream (Wi-Fi) or prints it for server/serial_bridge.py (USB, `make bridge`). The Research
 // Studio plots it live. Set LIFELINE_STREAM 0 in secrets.h to turn the stream off.
 // With HC-SR04s wired (pins.h) it is the EchoStep shoe pod: the same stream carries sonar ranges,
 // the relay feeds them to its /sonar mapper, and the pod buzzes on trip warnings.
@@ -236,7 +236,7 @@ static void IRAM_ATTR echoIsr(void* arg) {
 }
 
 static void sonarFire(Sonar& s) {
-  s.rose = s.done = false;
+  s.rose = false; s.done = false;
   digitalWrite(s.trig, HIGH); delayMicroseconds(10); digitalWrite(s.trig, LOW);
   s.firedUs = micros(); s.waiting = true;
 }
@@ -309,7 +309,7 @@ static void wifiEnsure() {
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 }
 
-// ── USB tether: tools/serial_bridge.py on the laptop forwards our requests to the relay ──
+// ── USB tether: server/serial_bridge.py on the laptop forwards our requests to the relay ──
 // Lines from us:   "@{\"id\":n,\"m\":\"POST\",\"p\":\"/alerts\",\"b\":{...}}"  (HTTP request)
 //                  "F t ax ay az gx gy gz r1 r2"  (EchoStep sample, ints: mg, cdps, mm)
 // Lines to us:     "#bridge"  (bridge alive)   "<{\"id\":n,\"code\":201,\"body\":\"...\"}"  (response)
@@ -427,7 +427,7 @@ static String alertStatus() {
 struct Sample { uint32_t idx; int64_t tUs; int16_t a[3]; int32_t g[3]; int16_t r[2]; };  // mg, cdps, mm
 static const int RING = 1024;                       // ~10 s at 100 Hz: rides out slow POSTs
 static Sample ring[RING];
-static volatile uint32_t ringHead = 0, ringTail = 0, ringDropped = 0;
+static uint32_t ringHead = 0, ringTail = 0, ringDropped = 0;   // guarded by ringMux
 static portMUX_TYPE ringMux = portMUX_INITIALIZER_UNLOCKED;
 static uint32_t bootId = 0;
 
@@ -637,7 +637,7 @@ void setup() {
                 imuOk ? imuName() : "NOT FOUND", sonars[0].present ? "ok" : "-", sonars[1].present ? "ok" : "-",
                 shoeMode ? "EchoStep shoe mode" : "pendant mode", RELAY_URL);
   if (strcmp(WIFI_SSID, "your-wifi-or-hotspot") != 0) wifiEnsure();
-  else Serial.println("[wifi] no secrets.h: waiting for the USB bridge (tools/serial_bridge.py)");
+  else Serial.println("[wifi] no secrets.h: waiting for the USB bridge (make bridge)");
   if (imuOk) xTaskCreatePinnedToCore(samplerTask, "imu", 4096, nullptr, 3, nullptr, 1);
   xTaskCreatePinnedToCore(netTask, "net", 8192, nullptr, 1, nullptr, 0);
   chime();
