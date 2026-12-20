@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EchoStep by Lifeline · sees the trip first</title>
+  <meta name="description" content="A sensor pod on the shoe maps the home, warns before a trip and gets help in seconds.">
+  <meta name="theme-color" content="#1B1C3A">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Lifeline brand direction 04 "Steady": nothing on this page flashes. Presenter keys: S stage mode, F fullscreen, arrows/space step. -->
+  <nav class="nav" aria-label="Sections">
+    <a class="lockup" href="#top" aria-label="Lifeline home"><img src="favicon.svg" alt=""><span>Lifeline</span></a>
+    <div class="nav-links">
+      <a href="#problem">Why</a><a href="#map">Map</a><a href="#system">System</a><a href="#help">Help</a>
+      <a href="#research">Research</a><a href="#features">Features</a><a href="#built">Built</a>
+    </div>
+    <button class="stage-btn" id="stageBtn" title="Auto-advance for the projector (S)">Stage mode</button>
+  </nav>
+
+  <main>
+    <!-- 1 · HERO -->
+    <section class="scene hero" id="top">
+      <canvas class="ambient" id="ambient" aria-hidden="true"></canvas>
+      <div class="hero-inner">
+        <p class="kicker">EchoStep by Lifeline</p>
+        <h1>Sees the trip<br>before the fall.</h1>
+        <p class="lede">A sensor pod on the shoe maps the home step by step, buzzes before a trip hazard, and gets a caregiver on the way in seconds.</p>
+        <div class="hero-chips">
+          <span class="chip"><i class="dot teal"></i>Live 3D map</span>
+          <span class="chip"><i class="dot amber"></i>Trip warning</span>
+          <span class="chip"><i class="dot purple"></i>One-tap SOS loop</span>
+          <span class="chip"><i class="dot lilac"></i>No cameras in the home</span>
+        </div>
+      </div>
+      <figure class="hero-visual" aria-hidden="true">
+        <video src="media/echostep-map-the-room.mp4" poster="media/echostep-map-the-room.jpg" autoplay muted loop playsinline></video>
+      </figure>
+      <div class="scroll-hint" aria-hidden="true"><span></span></div>
+    </section>
+
+    <!-- 2 · PROBLEM -->
+    <section class="scene problem" id="problem">
+      <div class="wrap two">
+        <div>
+          <p class="kicker amber">The problem</p>
+          <p class="stat"><span class="stat-num">11</span><span class="stat-unit">seconds</span></p>
+          <p class="stat-text">Every 11 seconds, an older adult is treated in an emergency room for a fall.</p>
+          <p class="source">Source: National Council on Aging (NCOA)</p>
+        </div>
+        <div class="contrast">
+          <div class="contrast-row old">
+            <p class="label">Pendants today</p>
+            <p class="big">Call for help <em>after</em> the fall.</p>
+          </div>
+          <div class="contrast-row new">
+            <p class="label teal">EchoStep</p>
+            <p class="big">Sees the basket <em>before</em> the step.</p>
+          </div>
+          <p class="note">Many falls at home start with a trip. Nobody warns before it. That is the gap we built for.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 · DEMO 1 -->
+    <section class="scene video-scene" id="map">
+      <div class="wrap">
+        <header class="scene-head">
+          <p class="kicker">Demo 1 of 2 · Map the room</p>
+          <h2>Every step sweeps the room.</h2>
+          <p class="sub">Sonar on the toe pings 20 times a second. The relay stitches each echo into a 5 cm voxel map, saves the room as normal, and flags what changed.</p>
+        </header>
+        <figure class="video-frame">
+          <video src="media/echostep-map-the-room.mp4" poster="media/echostep-map-the-room.jpg" autoplay muted loop playsinline preload="auto"></video>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 4 · SYSTEM / ORCHESTRATION -->
+    <section class="scene system" id="system">
+      <div class="wrap">
+        <header class="scene-head">
+          <p class="kicker">How it works · one loop, four parts</p>
+          <h2>Shoe to relay to phone, and back.</h2>
+          <p class="sub">The device never talks to the phone directly. Everything goes through a small relay that maps, decides and fans out.</p>
+        </header>
+        <div class="orch" id="orch">
+          <svg class="orch-lines" id="orchLines" aria-hidden="true"></svg>
+          <article class="node" data-node="shoe">
+            <p class="label">01 · Shoe pod</p>
+            <h3>ESP32 · IMU · sonar</h3>
+            <ul class="tags"><li>100 Hz accel + gyro</li><li>20 Hz sonar pings</li><li>SOS button · buzzer</li></ul>
+          </article>
+          <article class="node node-relay" data-node="relay">
+            <p class="label">02 · Relay</p>
+            <h3>FastAPI + WebSocket</h3>
+            <ul class="tags"><li>Foot-flat stride zeroing</li><li>5 cm voxel map</li><li>Hazard + new-object rules</li><li>Gait score</li></ul>
+          </article>
+          <article class="node" data-node="phone">
+            <p class="label">03 · Caregiver app</p>
+            <h3>SwiftUI · iPhone + Mac</h3>
+            <ul class="tags"><li>Alerts · I’m on it</li><li>Live 3D map</li><li>Spoken trip warnings</li></ul>
+          </article>
+          <article class="node node-studio" data-node="studio">
+            <p class="label">04 · Research Studio</p>
+            <h3>Web · for investigators</h3>
+            <ul class="tags"><li>Raw 100 Hz traces</li><li>Data-quality checks</li><li>Labelled sessions</li></ul>
+          </article>
+        </div>
+        <ol class="flow">
+          <li><b>Stream</b>IMU and sonar frames go to the relay over Wi-Fi or USB.</li>
+          <li><b>Track</b>Each foot-flat zeroes the velocity; strides are integrated.</li>
+          <li><b>Map</b>Every echo becomes a point in the room’s 3D map.</li>
+          <li><b>Warn</b>An obstacle 0.2 to 0.9 m ahead buzzes the shoe twice.</li>
+          <li><b>Help</b>SOS fans out by push and WebSocket; the ack plays a chime.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 5 · DEMO 2 -->
+    <section class="scene video-scene" id="help">
+      <div class="wrap">
+        <header class="scene-head">
+          <p class="kicker amber">Demo 2 of 2 · Help, fast</p>
+          <h2>One button. One tap. Help is coming.</h2>
+          <p class="sub">Hold SOS for one second, 15 seconds to cancel a false alarm, then every caregiver’s phone. One tap on “I’m on it” plays a chime on the shoe.</p>
+        </header>
+        <figure class="video-frame">
+          <video src="media/lifeline-help-fast.mp4" poster="media/lifeline-help-fast.jpg" autoplay muted loop playsinline preload="auto"></video>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 6 · RESEARCH STUDIO -->
+    <section class="scene research" id="research">
+      <div class="wrap">
+        <header class="scene-head">
+          <p class="kicker purple">Research Studio · for investigators</p>
+          <h2>Data you can trust before you train on it.</h2>
+          <p class="sub">A web panel for study sessions: raw 100 Hz motion, live quality checks, a privacy-first camera for ground truth, and one labelled bundle per participant.</p>
+        </header>
+
+        <div class="studio" aria-label="Research Studio panel, illustrative">
+          <div class="studio-bar">
+            <div class="studio-brand"><img src="favicon.svg" alt=""><div><b>Lifeline</b><span>Research Studio</span></div></div>
+            <div class="studio-meta">
+              <span class="pill"><i class="dot teal"></i>echostep-01 · streaming</span>
+              <span class="pill">Participant <b>P07</b></span>
+              <span class="pill rec"><i class="dot amber"></i>Recording <b id="recClock">03:12</b></span>
+            </div>
+          </div>
+
+          <div class="studio-grid">
+            <div class="panel plots">
+              <h4>Acceleration <span>g · 100 Hz</span></h4>
+              <canvas id="plotAcc"></canvas>
+              <h4>Angular rate <span>°/s · 100 Hz</span></h4>
+              <canvas id="plotGyro"></canvas>
+              <div class="legend"><span class="s1">x</span><span class="s2">y</span><span class="s3">z</span><em>Gaps are lost samples, never interpolated.</em></div>
+            </div>
+
+            <div class="panel camera">
+              <h4>Camera <span>pixelated · head covered</span></h4>
+              <canvas id="cam" width="320" height="240"></canvas>
+              <p class="fine">The raw picture never leaves the tab. No sound. Nothing from the camera goes to the relay.</p>
+            </div>
+
+            <div class="panel qc">
+              <h4>Data quality <span>last 5 s</span></h4>
+              <table>
+                <tr><td>Sample rate</td><td class="num" id="qcRate">100.0 Hz</td><td><b class="badge ok">OK</b></td></tr>
+                <tr><td>Lost samples</td><td class="num">0.02 %</td><td><b class="badge ok">OK</b></td></tr>
+                <tr><td>Clipped</td><td class="num">0</td><td><b class="badge ok">OK</b></td></tr>
+                <tr><td>Acceleration at rest</td><td class="num" id="qcRest">1.00 g</td><td><b class="badge ok">OK</b></td></tr>
+                <tr><td>Timing jitter</td><td class="num">FIFO</td><td><b class="badge info">Info</b></td></tr>
+              </table>
+              <p class="fine">At rest a sensor must read about 1 g. That one check caught a BMI160 left at ±2 g under a ±16 g scale.</p>
+            </div>
+
+            <div class="panel labels">
+              <h4>Live labels <span>press a key when an activity starts</span></h4>
+              <div class="keys" id="keys">
+                <button data-k="1"><kbd>1</kbd>Stand</button><button data-k="2"><kbd>2</kbd>Walk</button><button data-k="3"><kbd>3</kbd>Stairs</button>
+                <button data-k="4"><kbd>4</kbd>Sit down</button><button data-k="5"><kbd>5</kbd>Sit</button><button data-k="8"><kbd>8</kbd>Bend</button>
+                <button class="fall" data-k="q"><kbd>Q</kbd>Fall forward</button><button class="fall" data-k="w"><kbd>W</kbd>Fall backward</button>
+                <button class="fall" data-k="e"><kbd>E</kbd>Fall sideways</button><button class="fall" data-k="r"><kbd>R</kbd>Slump</button>
+                <button class="dev" data-k="a"><kbd>A</kbd>Device dropped</button><button data-k="m"><kbd>M</kbd>Sync mark</button>
+              </div>
+              <div class="timeline" id="labelTrack" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="research-points">
+          <div><p class="label">Trust the signal</p><p>Sample rate, loss, clipping and a 1 g at-rest scale check, graded live while you record.</p></div>
+          <div><p class="label">Protect the person</p><p>Participant codes, never names. The whole frame is pixelated and the head covered; only the skeleton is kept.</p></div>
+          <div><p class="label">One bundle per session</p><p><code>imu.csv</code> · <code>labels.csv</code> · <code>pose.csv</code> · <code>markers.csv</code> · <code>session.json</code>, clock-aligned, ready for training.</p></div>
+          <div><p class="label">Built for the next model</p><p>Falls, near-falls and look-alikes (a dropped device, a sit-down) labelled side by side, so a detector learns the difference.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7 · FEATURES -->
+    <section class="scene features" id="features">
+      <div class="wrap">
+        <header class="scene-head">
+          <p class="kicker">What each part proves</p>
+          <h2>Built to be calm.</h2>
+        </header>
+        <div class="feature-grid">
+          <article><i class="ico purple"></i><h3>Live 3D map</h3><p>The room appears as you walk, point by point. Real sensor data, no pre-built map.</p></article>
+          <article><i class="ico amber"></i><h3>Trip warning</h3><p>Two buzzes and an amber banner before the basket. It acts before the fall.</p></article>
+          <article><i class="ico amber"></i><h3>New object</h3><p>Save the room as normal; anything that appears later is tagged NEW.</p></article>
+          <article><i class="ico teal"></i><h3>SOS + I’m on it</h3><p>Hold 1 s, 15 s to cancel, alert on every caregiver’s phone, chime back on the shoe.</p></article>
+          <article><i class="ico teal"></i><h3>Your walk, scored</h3><p>Speed, cadence and stride from every step. 0.9 m/s reads as moderate fall risk, with the reasons.</p></article>
+          <article><i class="ico lilac"></i><h3>Private by design</h3><p>Sonar, not cameras. The home is mapped as points, never pictures.</p></article>
+          <article class="wide"><i class="ico indigo"></i><h3>Seizure-safe, everywhere</h3><p>Our Steady brand never flashes and never uses alarm red: urgency is steady amber plus plain words. That makes it calmer for everyone, not only people living with epilepsy.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8 · BUILT / CLOSE -->
+    <section class="scene built" id="built">
+      <canvas class="ambient" id="ambient2" aria-hidden="true"></canvas>
+      <div class="wrap close">
+        <p class="kicker">Built, working, on a real shoe, today</p>
+        <h2 class="closing">Pendants answer the fall.<br><span>EchoStep sees the trip first.</span></h2>
+        <div class="stack">
+          <span>ESP32-WROOM-32</span><span>BMI160 IMU</span><span>HC-SR04 sonar</span><span>FastAPI relay</span><span>SwiftUI iPhone + Mac</span><span>Research Studio</span>
+        </div>
+        <p class="next"><b>Next:</b> battery build, a smaller pod, and a pilot in senior living.</p>
+        <div class="sign"><img src="favicon.svg" alt=""><span>Lifeline · Calm before, during and after.</span></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="stage-progress" id="stageProgress" aria-hidden="true"><span></span></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

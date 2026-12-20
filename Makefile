@@ -1,4 +1,4 @@
-.PHONY: setup server bridge flash monitor demo studio sim-stream test ios pdf
+.PHONY: setup server bridge flash monitor demo studio sim-stream test ios pdf site site-videos
 
 setup:
 	cd server && python3 -m venv .venv && .venv/bin/pip install -q -r requirements.txt
@@ -34,3 +34,10 @@ ios:
 
 pdf:
 	python3 docs/build_pdf.py
+
+site:              ## showcase website for the presentation on http://localhost:8080 (S = stage mode)
+	@echo "EchoStep site: http://localhost:8080   (stage mode: http://localhost:8080/?stage)"
+	cd site && python3 -m http.server 8080
+
+site-videos:       ## re-render the two demo videos into site/media from site/scenes
+	cd site && npm install --silent && npx playwright install chromium-headless-shell && npm run videos

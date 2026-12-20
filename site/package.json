@@ -1,0 +1,14 @@
+{
+  "name": "lifeline-site",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "EchoStep by Lifeline: localhost showcase site and the two demo videos (rendered from scenes/).",
+  "scripts": {
+    "serve": "python3 -m http.server 8080",
+    "videos": "node scripts/record.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
+}
