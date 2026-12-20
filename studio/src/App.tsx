@@ -17,7 +17,7 @@ function Settings({ cfg, onSave }: { cfg: RelayConfig; onSave: (c: RelayConfig) 
     <form className="settings" onSubmit={(e) => { e.preventDefault(); onSave({ url: url.trim(), token: token.trim() }); }}>
       <label>Relay <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://relay.example.com" size={32} /></label>
       <label>Token <input value={token} onChange={(e) => setToken(e.target.value)} type="password" placeholder="optional" size={12} /></label>
-      <button type="submit">Connect</button>
+      <button type="submit" className="primary">Connect</button>
     </form>
   );
 }
@@ -93,7 +93,13 @@ export default function App() {
   return (
     <div className="app viz-root">
       <header>
-        <h1>Lifeline Research Studio</h1>
+        <div className="brand">
+          <img src="/favicon.svg" alt="" />
+          <div>
+            <h1>Lifeline</h1>
+            <span className="brand-sub">Research Studio</span>
+          </div>
+        </div>
         <Settings cfg={cfg} onSave={(c) => { saveConfig(c); setCfg(c); setSelected(null); }} />
       </header>
       <div className="layout">

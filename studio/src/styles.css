@@ -1,53 +1,70 @@
+/* Lifeline brand, direction 04 "Steady" (docs/Lifeline-Brand-Styles.pdf):
+   Night Indigo ink, Purple Day accent, steady Amber for attention (never red), Settle Teal for OK,
+   Haze low-glare background. Gill Sans for text, SF Pro Rounded tracked caps for labels. Nothing flashes. */
 .viz-root {
   color-scheme: light;
-  --surface-0: #f5f5f4;
+  --indigo: #2b2d5c;
+  --purple: #7a66c7;
+  --amber: #e8a317;
+  --teal: #2e8c80;
+  --surface-0: #f3f2f9;
   --surface-1: #ffffff;
-  --border: #e3e3e0;
-  --grid: #ececea;
-  --text-primary: #191919;
-  --text-secondary: #666666;
-  --series-1: #257de0;
-  --series-2: #f47230;
-  --series-3: #00b894;
-  --good: #1e7d32;
-  --warning: #a86500;
-  --critical: #c62828;
+  --border: #dcdaeb;
+  --grid: #e9e7f3;
+  --text-primary: #2b2d5c;
+  --text-secondary: #6e6f8f;
+  --series-1: #7a66c7;
+  --series-2: #c98a0b;
+  --series-3: #2e8c80;
+  --good: #2e8c80;
+  --warning: #a86f00;
+  --critical: #8a4b08;
+  --on-accent: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) .viz-root {
     color-scheme: dark;
-    --surface-0: #111111;
-    --surface-1: #191919;
-    --border: #2e2e2e;
-    --grid: #262626;
-    --text-primary: #efefef;
-    --text-secondary: #9c9c9c;
-    --series-1: #338ced;
-    --series-2: #e76624;
-    --series-3: #00a888;
-    --good: #0aac23;
-    --warning: #d28e05;
-    --critical: #eb6263;
+    --surface-0: #1b1c3a;
+    --surface-1: #23244a;
+    --border: #3a3c6b;
+    --grid: #2e3058;
+    --text-primary: #f3f2f9;
+    --text-secondary: #c9c7e3;
+    --series-1: #a99be6;
+    --series-2: #e8a317;
+    --series-3: #3fb3a4;
+    --good: #3fb3a4;
+    --warning: #e8a317;
+    --critical: #f0b860;
   }
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+body { margin: 0; font: 15px/1.45 "Gill Sans", "Gill Sans MT", "Gill Sans Nova", Seravek, Calibri, system-ui, sans-serif; }
+.brand-sub, .card h3, .qc .badge { font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
 .app { min-height: 100vh; background: var(--surface-0); color: var(--text-primary); }
-header { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--surface-1); }
-h1 { font-size: 17px; margin: 0; }
-h3 { font-size: 14px; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; padding: 14px 24px; border-bottom: 1px solid var(--border); background: var(--surface-1); }
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.brand img { width: 36px; height: 36px; border-radius: 9px; box-shadow: 0 0 0 1px var(--border); }
+h1 { font-size: 24px; font-weight: 600; letter-spacing: 0.02em; margin: 0; line-height: 1; }
+.brand-sub { display: block; margin-top: 4px; font-size: 10px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-secondary); }
+h3 { font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-secondary); margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
 .settings { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-input, select, button { font: inherit; color: inherit; background: var(--surface-0); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; }
-button { cursor: pointer; }
+input, select, button { font: inherit; color: inherit; background: var(--surface-0); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--purple); outline-offset: 1px; }
+button { cursor: pointer; font-weight: 600; transition: opacity 0.2s ease; }
+button:hover { opacity: 0.88; }
+button.primary { background: var(--indigo); border-color: var(--indigo); color: var(--on-accent); }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) button.primary { background: var(--purple); border-color: var(--purple); } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .layout { display: grid; grid-template-columns: 240px 1fr; gap: 16px; padding: 16px 20px; }
 @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
-.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; margin-bottom: 16px; }
 .devices { list-style: none; margin: 0; padding: 0; }
-.devices button { width: 100%; text-align: left; border: none; background: none; padding: 6px; border-radius: 6px; }
-.devices button.active { background: var(--surface-0); outline: 1px solid var(--border); }
+.devices button { width: 100%; text-align: left; border: none; background: none; padding: 8px 10px; border-radius: 10px; font-weight: 400; }
+.devices button.active { background: var(--surface-0); box-shadow: inset 3px 0 0 var(--purple); }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
-.dot.ok { background: var(--good); }
+.dot.ok { background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 22%, transparent); } /* steady glow, never a blink */
 .dot.off { background: var(--text-secondary); opacity: 0.5; }
 .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
 .spacer { flex: 1; }
@@ -59,8 +76,8 @@ button { cursor: pointer; }
 .qc table { width: 100%; border-collapse: collapse; }
 .qc td { padding: 4px 6px; border-top: 1px solid var(--border); vertical-align: top; }
 .qc td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.badge { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 10px; font-size: 12px; font-weight: 600; text-align: center; border: 1px solid currentColor; }
+.badge { display: inline-block; min-width: 20px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-align: center; text-transform: none; border: 1px solid currentColor; }
 .badge.ok { color: var(--good); }
-.badge.warn { color: var(--warning); }
-.badge.fail { color: var(--critical); }
+.badge.warn { color: var(--warning); background: color-mix(in srgb, var(--amber) 14%, transparent); }
+.badge.fail { color: var(--indigo); background: var(--amber); border-color: var(--amber); } /* attention = solid amber + words, no red */
 .badge.info { color: var(--text-secondary); }

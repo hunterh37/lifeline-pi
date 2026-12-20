@@ -14,7 +14,9 @@ final class APIClient {
         let d = JSONDecoder()
         d.keyDecodingStrategy = .convertFromSnakeCase
         d.dateDecodingStrategy = .custom { decoder in
-            let s = try decoder.singleValueContainer().decode(String.self)
+            // REST sends "2026-12-20T21:32:09.67Z"; the websocket (json.dumps default=str) sends
+            // "2026-12-20 21:32:09.67+00:00". Accept both so live updates aren't silently dropped.
+            let s = try decoder.singleValueContainer().decode(String.self).replacingOccurrences(of: " ", with: "T")
             let f = ISO8601DateFormatter()
             f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
             if let date = f.date(from: s) { return date }

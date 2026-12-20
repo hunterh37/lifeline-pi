@@ -7,14 +7,15 @@ enum SonarCameraMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+/// Steady brand on a dim night-indigo scene: no red, hazards are steady amber.
 enum SonarPalette {
-    static let background = UIColor(red: 0.035, green: 0.055, blue: 0.11, alpha: 1)
-    static let floor = UIColor(hex: 0x2EC4B6)
-    static let low = UIColor(hex: 0xFFB020)
-    static let furniture = UIColor(hex: 0x8B6CFF)
-    static let wall = UIColor(hex: 0x4FC3F7)
-    static let hazard = UIColor(hex: 0xFF5A5F)
-    static let newHazard = UIColor(hex: 0xFFE066)
+    static let background = UIColor(hex: 0x15162E)   // deeper Night Indigo, low glare
+    static let floor = UIColor(hex: 0x3FB3A4)        // Settle Teal, lifted for a dark scene
+    static let low = UIColor(hex: 0xA99BE6)          // soft Purple Day
+    static let furniture = UIColor(hex: 0x7A66C7)    // Purple Day
+    static let wall = UIColor(hex: 0xC9C7E3)         // Haze lavender
+    static let hazard = UIColor(hex: 0xE8A317)       // Amber
+    static let newHazard = UIColor(hex: 0xF6D47A)    // pale amber
 
     static func forClass(_ cls: Int) -> UIColor {
         switch cls {
@@ -320,20 +321,20 @@ struct SonarSceneView: UIViewRepresentable {
                 ball.materials = [glow(color, alpha: 1, intensity: 2.2)]
                 let ballNode = SCNNode(geometry: ball)
                 ballNode.position = SCNVector3(0, Float(height), 0)
-                let pulse = SCNAction.sequence([.scale(to: 1.35, duration: 0.55), .scale(to: 1.0, duration: 0.55)])
+                let pulse = SCNAction.sequence([.scale(to: 1.15, duration: 1.6), .scale(to: 1.0, duration: 1.6)])  // slow breath, no blink
                 pulse.timingMode = .easeInEaseOut
                 ballNode.runAction(.repeatForever(pulse))
                 pin.addChildNode(ballNode)
 
-                // Ground ring showing the hazard footprint, expanding like a ping.
+                // Ground ring showing the hazard footprint, slowly widening and fading (well under 1 Hz).
                 let r = CGFloat(max(0.12, (h.sizeM ?? 0.3) / 2))
                 let ring = SCNTorus(ringRadius: r, pipeRadius: 0.008)
                 ring.materials = [glow(color, alpha: 0.9)]
                 let ringNode = SCNNode(geometry: ring)
                 ringNode.position = SCNVector3(0, 0.01, 0)
                 let ping = SCNAction.group([
-                    .sequence([.scale(to: 0.6, duration: 0), .scale(to: 1.25, duration: 1.4)]),
-                    .sequence([.fadeOpacity(to: 1, duration: 0), .fadeOpacity(to: 0.1, duration: 1.4)]),
+                    .sequence([.scale(to: 0.8, duration: 0), .scale(to: 1.2, duration: 3.2)]),
+                    .sequence([.fadeOpacity(to: 0.8, duration: 0), .fadeOpacity(to: 0.25, duration: 3.2)]),
                 ])
                 ringNode.runAction(.repeatForever(ping))
                 pin.addChildNode(ringNode)
@@ -416,22 +417,22 @@ struct SonarSceneView: UIViewRepresentable {
             beamNode.position = SCNVector3(0.15, 0.06, 0)
             shoeNode.addChildNode(beamNode)
 
-            let breathe = SCNAction.sequence([.fadeOpacity(to: 1, duration: 0.25), .fadeOpacity(to: 0.45, duration: 0.25)])
+            let breathe = SCNAction.sequence([.fadeOpacity(to: 1, duration: 2), .fadeOpacity(to: 0.75, duration: 2)])  // seizure-safe: slow, shallow
             coneNode.runAction(.repeatForever(breathe))
 
-            // Sonar ping: a ring that travels down the beam 20 times a second (visually ~3/s).
+            // Sonar ping: one ring travels down the beam every 1.2 s (Steady: no fast repeating light).
             let ring = SCNTorus(ringRadius: 0.05, pipeRadius: 0.004)
             ring.materials = [glow(SonarPalette.floor, alpha: 0.9, intensity: 2)]
             let ringNode = SCNNode(geometry: ring)
             ringNode.eulerAngles = SCNVector3(0, 0, Float.pi / 2)
             beamNode.addChildNode(ringNode)
-            let travel = SCNAction.customAction(duration: 0.35) { node, t in
-                let f = Float(t / 0.35)
+            let travel = SCNAction.customAction(duration: 1.2) { node, t in
+                let f = Float(t / 1.2)
                 let d = Float(length) * f
                 node.position = SCNVector3(d, 0, 0)
                 let s = max(0.05, d * Float(tan(15 * Double.pi / 180)) / 0.05)
                 node.scale = SCNVector3(s, 1, s)
-                node.opacity = CGFloat(1 - f)
+                node.opacity = CGFloat(0.8 * (1 - f))
             }
             ringNode.runAction(.repeatForever(travel))
 

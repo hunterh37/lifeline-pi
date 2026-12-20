@@ -7,6 +7,8 @@ struct LifelineApp: App {
     @StateObject private var store = AlertStore()
     @StateObject private var sonar = SonarStore()
 
+    init() { Brand.applyAppearance() }
+
     var body: some Scene {
         WindowGroup {
             RootView()

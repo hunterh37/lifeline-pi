@@ -8,15 +8,16 @@ struct DevicesView: View {
             List(store.devices) { d in
                 HStack {
                     Image(systemName: "sensor.tag.radiowaves.forward.fill")
-                        .foregroundStyle((d.online ?? true) ? .green : .gray)
+                        .foregroundStyle((d.online ?? true) ? Brand.teal : Brand.muted)
                     VStack(alignment: .leading) {
-                        Text(d.deviceId).font(.headline)
+                        Text(d.deviceId).font(Brand.semibold(17, relativeTo: .headline)).foregroundStyle(Brand.ink)
                         Text("Last seen \(d.lastSeen, style: .relative) ago")
-                            .font(.subheadline).foregroundStyle(.secondary)
+                            .font(Brand.body(15, relativeTo: .subheadline)).foregroundStyle(Brand.muted)
                     }
                     Spacer()
                     if let b = d.batteryPct { Label("\(b)%", systemImage: "battery.75") }
                 }
+                .listRowBackground(Brand.card)
             }
             .overlay {
                 if store.devices.isEmpty {
@@ -24,6 +25,7 @@ struct DevicesView: View {
                                            description: Text("Plug in the ESP32 (USB bridge or Wi-Fi); it checks in every 60 s."))
                 }
             }
+            .brandPage()
             .navigationTitle("Devices")
             .refreshable { await store.refresh() }
         }
