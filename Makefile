@@ -19,7 +19,7 @@ demo:              ## simulated EchoStep walk into the relay (watch the iPhone M
 	curl -s -X POST http://localhost:8000/sonar/echostep-demo/demo && echo
 
 studio:            ## Research Studio (live IMU plots + data quality) on http://localhost:5173
-	cd studio && npm install --silent && VITE_RELAY_URL=http://localhost:8000 npm run dev
+	cd studio && npm install --silent && npm run dev
 
 sim-stream:        ## SYNTHETIC 100 Hz IMU stream into the relay (plumbing test, not training data)
 	server/.venv/bin/python server/sim_stream.py --server http://localhost:8000

@@ -7,10 +7,22 @@ come next; training (PyTorch) runs on a computer, not in the browser.
 ```bash
 cd studio
 npm install
-VITE_RELAY_URL=http://localhost:8000 npm run dev     # or set the relay in the page header
-npm test                                             # unit tests (buffer, QC rules)
-npm run build                                        # static site in dist/ (deploys to Vercel as-is)
+npm run dev          # http://localhost:5173
+npm test             # unit tests (buffer, QC rules)
+npm run build        # static site in dist/ (deploys to Vercel as-is)
 ```
+
+**Requirements:** Node 18, 20 or 22+ (any minor version). The toolchain is pinned to Vite 6 on purpose:
+Vite 8 needs Node 22.12+, and on older Node npm silently skips its native binary, so the dev server crashes.
+
+**Relay address:** the default comes from `studio/.env.development` (the current live link is in
+[`RELAY.md`](../RELAY.md) and changes when the tunnel restarts). To use another relay, type it in the page
+header and press Connect; that choice is saved in this browser and wins over the default, so if the page
+still shows an old link after the tunnel changed, paste the new one. Or set it when starting:
+bash `VITE_RELAY_URL=http://localhost:8000 npm run dev`, PowerShell
+`$env:VITE_RELAY_URL="http://localhost:8000"; npm run dev`.
+
+**Windows PowerShell:** `npm run dev -- --port 5174` drops the `--`; use `npm.cmd run dev -- --port 5174`.
 
 ## Where the data comes from
 
