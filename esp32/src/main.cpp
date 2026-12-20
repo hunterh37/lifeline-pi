@@ -1,6 +1,6 @@
 // Lifeline Pi: ESP32 pendant firmware. Same relay API as device/ (Pi).
 // With HC-SR04s wired (pins.h) it becomes the EchoStep shoe pod: it streams IMU + sonar to the
-// relay's /sonar mapper (Wi-Fi, or USB via tools/serial_bridge.py) and buzzes on trip warnings.
+// relay's /sonar mapper (Wi-Fi, or USB via server/serial_bridge.py) and buzzes on trip warnings.
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
@@ -109,7 +109,7 @@ static void IRAM_ATTR echoIsr(void* arg) {
 }
 
 static void sonarFire(Sonar& s) {
-  s.rose = s.done = false;
+  s.rose = false; s.done = false;
   digitalWrite(s.trig, HIGH); delayMicroseconds(10); digitalWrite(s.trig, LOW);
   s.firedUs = micros(); s.waiting = true;
 }
@@ -180,7 +180,7 @@ static void wifiEnsure() {
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 }
 
-// ── USB tether: tools/serial_bridge.py on the laptop forwards our requests to the relay ──
+// ── USB tether: server/serial_bridge.py on the laptop forwards our requests to the relay ──
 // Lines from us:   "@{\"id\":n,\"m\":\"POST\",\"p\":\"/alerts\",\"b\":{...}}"  (HTTP request)
 //                  "F t ax ay az gx gy gz r1 r2"  (EchoStep sample, ints: mg, cdps, mm)
 // Lines to us:     "#bridge"  (bridge alive)   "<{\"id\":n,\"code\":201,\"body\":\"...\"}"  (response)
@@ -293,7 +293,7 @@ static String alertStatus() {
 struct Frame { uint32_t t; int16_t a[3]; int16_t g[3]; int16_t r[2]; };   // mg, cdps, mm
 static const int RING = 512;
 static Frame ring[RING];
-static volatile uint32_t ringHead = 0, ringTail = 0;
+static uint32_t ringHead = 0, ringTail = 0;   // guarded by ringMux
 static portMUX_TYPE ringMux = portMUX_INITIALIZER_UNLOCKED;
 
 static void pushFrame(const Frame& f) {
@@ -386,7 +386,7 @@ void setup() {
                 imuOk ? "ok" : "NOT FOUND", sonars[0].present ? "ok" : "-", sonars[1].present ? "ok" : "-",
                 shoeMode ? "EchoStep shoe mode" : "pendant mode", RELAY_URL);
   if (strcmp(WIFI_SSID, "your-wifi-or-hotspot") != 0) wifiEnsure();
-  else Serial.println("[wifi] no secrets.h: waiting for the USB bridge (tools/serial_bridge.py)");
+  else Serial.println("[wifi] no secrets.h: waiting for the USB bridge (make bridge)");
   xTaskCreatePinnedToCore(netTask, "net", 8192, nullptr, 1, nullptr, 0);
   chime();
 }

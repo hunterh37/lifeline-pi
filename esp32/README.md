@@ -1,6 +1,8 @@
 # esp32/ — ESP32-WROOM-32 pendant firmware (PlatformIO)
 
-Same job as the Pi firmware: SOS hold, 15 s cancel countdown, MPU-6050 fall detection, relay alerts, heartbeat, wait-for-ack chime. It runs for days on a battery (the Pi Zero lasts hours) and boots instantly.
+The Lifeline device firmware: SOS hold, 15 s cancel countdown, MPU-6050 fall detection, relay alerts, heartbeat, wait-for-ack chime. It runs for days on a battery and boots instantly.
+
+With HC-SR04 sonars wired (see [`../hardware/WIRING.md`](../hardware/WIRING.md)) the same board boots as the **EchoStep shoe pod**: it streams 100 Hz accel + gyro and sonar ranges to the relay's mapper, buzzes on trip warnings, and turns fall detection off (heel strikes look like falls). The mode is picked at boot, so press **EN** after plugging sonars in.
 
 ## IDE setup (macOS)
 
@@ -13,7 +15,7 @@ In VS Code: **File → Open Folder → `lifeline-pi/esp32`**. The PlatformIO too
 
 ## Flash
 
-1. `cp include/secrets.example.h include/secrets.h` and set Wi-Fi, relay URL and device ID. The ESP32 only does **2.4 GHz** Wi-Fi.
+1. Optional: `cp include/secrets.example.h include/secrets.h` and set Wi-Fi, relay URL and device ID. The ESP32 only does **2.4 GHz** Wi-Fi (on an iPhone hotspot turn on *Maximize Compatibility*). Without it the board uses the USB tether: run `make bridge` on the laptop.
 2. Plug the board in with a **data** USB cable. `ls /dev/cu.*` should show `cu.usbserial-XXXX` (CP2102/CH340) or `cu.wchusbserial…`.
 3. `./flash.sh` (or `pio run -t upload && pio device monitor`).
 
@@ -37,6 +39,10 @@ In VS Code: **File → Open Folder → `lifeline-pi/esp32`**. The PlatformIO too
 | Active buzzer + | GPIO25 |
 | Vibration motor (via NPN) | GPIO26 |
 | Battery divider (100k/100k) | GPIO34 |
+| HC-SR04 #1 (toe) TRIG / ECHO / VCC | GPIO18 / GPIO19 via 1k-2k divider / 5V |
+| HC-SR04 #2 (side, optional) TRIG / ECHO / VCC | GPIO16 / GPIO17 via 1k-2k divider / 5V |
+
+Full wiring map with both sonars: [`../hardware/WIRING.md`](../hardware/WIRING.md).
 
 ## Tests
 

@@ -21,7 +21,7 @@ struct DevicesView: View {
             .overlay {
                 if store.devices.isEmpty {
                     ContentUnavailableView("No devices yet", systemImage: "sensor.tag.radiowaves.forward",
-                                           description: Text("Power on the Pi; it checks in every 60 s."))
+                                           description: Text("Plug in the ESP32 (USB bridge or Wi-Fi); it checks in every 60 s."))
                 }
             }
             .navigationTitle("Devices")

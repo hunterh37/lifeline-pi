@@ -40,7 +40,7 @@ final class APIClient {
     }
 
     func alerts() async throws -> [LifeAlert] { try await request("alerts") }
-    func devices() async throws -> [PiDevice] { try await request("devices") }
+    func devices() async throws -> [LifelineDevice] { try await request("devices") }
 
     func acknowledge(_ id: String) async throws -> LifeAlert {
         try await request("alerts/\(id)/ack", method: "POST", body: ["caregiver": caregiverName])

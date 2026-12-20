@@ -38,7 +38,7 @@ struct LifeAlert: Codable, Identifiable, Equatable {
     var resolvedNote: String?
 }
 
-struct PiDevice: Codable, Identifiable, Equatable {
+struct LifelineDevice: Codable, Identifiable, Equatable {
     var id: String { deviceId }
     let deviceId: String
     let lastSeen: Date
