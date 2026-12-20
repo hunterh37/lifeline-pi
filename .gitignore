@@ -10,3 +10,8 @@ xcuserdata/
 device/config.toml
 *.p8
 .env
+
+# ESP32
+esp32/.pio/
+esp32/include/secrets.h
+.vscode/

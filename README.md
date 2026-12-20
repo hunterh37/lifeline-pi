@@ -17,6 +17,7 @@ A Raspberry Pi pendant/hub detects falls and SOS presses, a small relay server f
 | Path | What it is |
 |------|-----------|
 | [`device/`](device) | Python firmware for the Raspberry Pi (fall detection, SOS button, countdown/cancel, alert client). Runs in **simulator mode** on a laptop. |
+| [`esp32/`](esp32) | ESP32-WROOM-32 pendant firmware (PlatformIO/Arduino): same alerts as the Pi, days of battery. `./esp32/flash.sh` to flash. |
 | [`server/`](server) | FastAPI relay: device heartbeats, alerts, acknowledgements, WebSocket live feed, push-notification hook. |
 | [`ios/`](ios) | SwiftUI caregiver app (XcodeGen project). |
 | [`shared/`](shared) | JSON Schema for the alert/heartbeat contract shared by all three. |
