@@ -1,0 +1,154 @@
+import { useEffect, useMemo, useState } from "react";
+import LivePlot from "./LivePlot";
+import { overall, qcChecks, type Level } from "./qc";
+import {
+  fetchDevices, loadConfig, saveConfig, subscribe,
+  type LiveStatus, type RelayConfig, type StreamSummary,
+} from "./relay";
+import { SeriesBuffer } from "./series";
+
+const ICON: Record<Level, string> = { ok: "✓", warn: "!", fail: "✕", info: "i" };
+const WORD: Record<Level, string> = { ok: "OK", warn: "Check", fail: "Problem", info: "Info" };
+
+function Settings({ cfg, onSave }: { cfg: RelayConfig; onSave: (c: RelayConfig) => void }) {
+  const [url, setUrl] = useState(cfg.url);
+  const [token, setToken] = useState(cfg.token);
+  return (
+    <form className="settings" onSubmit={(e) => { e.preventDefault(); onSave({ url: url.trim(), token: token.trim() }); }}>
+      <label>Relay <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://relay.example.com" size={32} /></label>
+      <label>Token <input value={token} onChange={(e) => setToken(e.target.value)} type="password" placeholder="optional" size={12} /></label>
+      <button type="submit">Connect</button>
+    </form>
+  );
+}
+
+function QcPanel({ s }: { s: StreamSummary | null }) {
+  if (!s) return <section className="card qc"><h3>Data quality</h3><p className="muted">Waiting for stats…</p></section>;
+  const checks = qcChecks(s);
+  const all = overall(checks);
+  return (
+    <section className="card qc">
+      <h3>
+        Data quality <span className={`badge ${all}`}>{ICON[all]} {WORD[all]}</span>
+      </h3>
+      <p className="muted small">
+        {s.imu} · {s.timing === "fifo" ? "sensor FIFO (timestamps reconstructed)" : "polled (timestamps = read time)"} ·
+        rolling {s.qc.window_s} s window · {s.samples.toLocaleString()} samples total, {s.lost_samples} lost
+      </p>
+      <table>
+        <tbody>
+          {checks.map((c) => (
+            <tr key={c.label} title={c.why}>
+              <td><span className={`badge ${c.level}`} aria-label={WORD[c.level]}>{ICON[c.level]}</span></td>
+              <td>{c.label}</td>
+              <td className="num">{c.value}</td>
+              <td className="muted small">{c.why}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+export default function App() {
+  const [cfg, setCfg] = useState<RelayConfig>(loadConfig);
+  const [devices, setDevices] = useState<StreamSummary[]>([]);
+  const [listError, setListError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [stats, setStats] = useState<StreamSummary | null>(null);
+  const [status, setStatus] = useState<LiveStatus>("closed");
+  const [windowS, setWindowS] = useState(10);
+  const [paused, setPaused] = useState(false);
+  const buffer = useMemo(() => new SeriesBuffer(100 * 60), [selected]);
+
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const d = await fetchDevices(cfg);
+        if (!alive) return;
+        setDevices(d);
+        setListError(null);
+        setSelected((cur) => cur ?? d.find((x) => x.live)?.device_id ?? d[0]?.device_id ?? null);
+      } catch (e) {
+        if (alive) setListError(e instanceof Error ? e.message : String(e));
+      }
+    };
+    poll();
+    const id = window.setInterval(poll, 2000);
+    return () => { alive = false; window.clearInterval(id); };
+  }, [cfg]);
+
+  useEffect(() => {
+    if (!selected) return;
+    setStats(null);
+    return subscribe(cfg, selected, {
+      onSamples: (e) => buffer.push(e),
+      onStats: setStats,
+      onStatus: setStatus,
+    });
+  }, [cfg, selected, buffer]);
+
+  return (
+    <div className="app viz-root">
+      <header>
+        <h1>Lifeline Research Studio</h1>
+        <Settings cfg={cfg} onSave={(c) => { saveConfig(c); setCfg(c); setSelected(null); }} />
+      </header>
+      <div className="layout">
+        <aside className="card">
+          <h3>Devices</h3>
+          {listError && <p className="error">✕ {listError}</p>}
+          {!listError && devices.length === 0 && <p className="muted small">No device has streamed to this relay yet.</p>}
+          <ul className="devices">
+            {devices.map((d) => (
+              <li key={d.device_id}>
+                <button className={d.device_id === selected ? "active" : ""} onClick={() => setSelected(d.device_id)}>
+                  <span className={`dot ${d.live ? "ok" : "off"}`} aria-hidden /> {d.device_id}
+                  <span className="muted small"> {d.live ? "live" : "idle"} · {d.imu}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </aside>
+        <main>
+          <div className="toolbar">
+            <span className="muted small">
+              {selected ? `${selected} · stream ${status}` : "Pick a device"}
+              {status === "refused" && " (token rejected)"}
+            </span>
+            <span className="spacer" />
+            <label className="small">Window{" "}
+              <select value={windowS} onChange={(e) => setWindowS(Number(e.target.value))}>
+                {[5, 10, 30, 60].map((w) => <option key={w} value={w}>{w} s</option>)}
+              </select>
+            </label>
+            <button onClick={() => setPaused((p) => !p)}>{paused ? "Resume" : "Pause"}</button>
+          </div>
+          {selected && (
+            <>
+              <LivePlot key={`a-${selected}`} title="Acceleration" unit="g" buffer={buffer} windowS={windowS} paused={paused}
+                series={[
+                  { ch: "ax", label: "x", colorVar: "--series-1" },
+                  { ch: "ay", label: "y", colorVar: "--series-2" },
+                  { ch: "az", label: "z", colorVar: "--series-3" },
+                  { ch: "amag", label: "|a|", colorVar: "--text-primary", width: 2 },
+                ]} />
+              <LivePlot key={`g-${selected}`} title="Angular rate" unit="°/s" buffer={buffer} windowS={windowS} paused={paused}
+                series={[
+                  { ch: "gx", label: "x", colorVar: "--series-1" },
+                  { ch: "gy", label: "y", colorVar: "--series-2" },
+                  { ch: "gz", label: "z", colorVar: "--series-3" },
+                ]} />
+              <QcPanel s={stats} />
+              <p className="muted small">
+                Gaps in the lines are lost samples, not zero values. Time axis is the device clock, newest sample at 0.
+              </p>
+            </>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="780" viewBox="0 0 1100 780" font-family="Helvetica, Arial, sans-serif" font-size="13">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="30" y="36" font-size="20" font-weight="bold" fill="#191919">ESP32 research pod: BMI160 IMU + HC-SR04 sonar (EchoStep) + pendant outputs</text>
+<text x="30" y="58" fill="#555">Pin map = esp32/include/pins.h. Lines are wires; a coloured tag is a net (every tag with the same name is the same wire).</text>
+<rect x="430" y="110" width="240" height="480" rx="8" fill="#f6f7f9" stroke="#444" stroke-width="1.5"/>
+<text x="550.0" y="132" text-anchor="middle" font-weight="bold" font-size="15">ESP32-WROOM-32</text>
+<text x="550.0" y="150" text-anchor="middle" fill="#555" font-size="12">DevKit</text>
+<circle cx="430" cy="170" r="4" fill="#444"/>
+<text x="440" y="174" >3V3</text>
+<circle cx="430" cy="210" r="4" fill="#444"/>
+<text x="440" y="214" >GND</text>
+<circle cx="430" cy="290" r="4" fill="#444"/>
+<text x="440" y="294" >GPIO21</text>
+<circle cx="430" cy="330" r="4" fill="#444"/>
+<text x="440" y="334" >GPIO22</text>
+<circle cx="430" cy="420" r="4" fill="#444"/>
+<text x="440" y="424" >GPIO34</text>
+<circle cx="670" cy="170" r="4" fill="#444"/>
+<text x="660" y="174" text-anchor="end">VIN (5V)</text>
+<circle cx="670" cy="210" r="4" fill="#444"/>
+<text x="660" y="214" text-anchor="end">GND</text>
+<circle cx="670" cy="290" r="4" fill="#444"/>
+<text x="660" y="294" text-anchor="end">GPIO18</text>
+<circle cx="670" cy="330" r="4" fill="#444"/>
+<text x="660" y="334" text-anchor="end">GPIO19</text>
+<circle cx="670" cy="450" r="4" fill="#444"/>
+<text x="660" y="454" text-anchor="end">GPIO16</text>
+<circle cx="670" cy="490" r="4" fill="#444"/>
+<text x="660" y="494" text-anchor="end">GPIO17</text>
+<circle cx="470" cy="590" r="4" fill="#444"/>
+<text x="470" y="580" text-anchor="middle" font-size="12">GPIO27</text>
+<circle cx="530" cy="590" r="4" fill="#444"/>
+<text x="530" y="580" text-anchor="middle" font-size="12">GPIO25</text>
+<circle cx="590" cy="590" r="4" fill="#444"/>
+<text x="590" y="580" text-anchor="middle" font-size="12">GPIO26</text>
+<circle cx="640" cy="590" r="4" fill="#444"/>
+<text x="640" y="580" text-anchor="middle" font-size="12">GPIO2</text>
+<text x="550.0" y="556" text-anchor="middle" fill="#555" font-size="12">GPIO2 = on-board LED</text>
+<line x1="670" y1="170" x2="706" y2="170" stroke="#ef6c00" stroke-width="2.5"/>
+<rect x="708" y="160" width="30" height="20" rx="10" fill="#ef6c00"/>
+<text x="723.0" y="174" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">5V</text>
+<line x1="670" y1="210" x2="706" y2="210" stroke="#191919" stroke-width="2.5"/>
+<rect x="708" y="200" width="38" height="20" rx="10" fill="#191919"/>
+<text x="727.0" y="214" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">GND</text>
+<rect x="70" y="100" width="190" height="320" rx="8" fill="#f6f7f9" stroke="#444" stroke-width="1.5"/>
+<text x="165.0" y="122" text-anchor="middle" font-weight="bold" font-size="15">BMI160 breakout</text>
+<text x="165.0" y="140" text-anchor="middle" fill="#555" font-size="12">I2C 0x68 (SDO to GND)</text>
+<circle cx="260" cy="170" r="4" fill="#444"/>
+<text x="250" y="174" text-anchor="end">VIN</text>
+<circle cx="260" cy="210" r="4" fill="#444"/>
+<text x="250" y="214" text-anchor="end">GND</text>
+<circle cx="260" cy="290" r="4" fill="#444"/>
+<text x="250" y="294" text-anchor="end">SDA</text>
+<circle cx="260" cy="330" r="4" fill="#444"/>
+<text x="250" y="334" text-anchor="end">SCL</text>
+<circle cx="260" cy="370" r="4" fill="#444"/>
+<text x="250" y="374" text-anchor="end">CS</text>
+<circle cx="260" cy="400" r="4" fill="#444"/>
+<text x="250" y="404" text-anchor="end">SDO</text>
+<line x1="260" y1="170" x2="430" y2="170" stroke="#c62828" stroke-width="2.5"/>
+<text x="345.0" y="164" text-anchor="middle" font-size="11" fill="#c62828">3V3</text>
+<line x1="260" y1="210" x2="430" y2="210" stroke="#191919" stroke-width="2.5"/>
+<text x="345.0" y="204" text-anchor="middle" font-size="11" fill="#191919">GND</text>
+<line x1="260" y1="290" x2="430" y2="290" stroke="#257de0" stroke-width="2.5"/>
+<text x="345.0" y="284" text-anchor="middle" font-size="11" fill="#257de0">SDA</text>
+<line x1="260" y1="330" x2="430" y2="330" stroke="#6a4ce2" stroke-width="2.5"/>
+<text x="345.0" y="324" text-anchor="middle" font-size="11" fill="#6a4ce2">SCL</text>
+<line x1="260" y1="370" x2="302" y2="370" stroke="#c62828" stroke-width="2.5"/>
+<rect x="304" y="360" width="38" height="20" rx="10" fill="#c62828"/>
+<text x="323.0" y="374" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">3V3</text>
+<line x1="260" y1="400" x2="302" y2="400" stroke="#191919" stroke-width="2.5"/>
+<rect x="304" y="390" width="38" height="20" rx="10" fill="#191919"/>
+<text x="323.0" y="404" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">GND</text>
+<text x="30" y="470" font-size="12" fill="#555">CS tied high keeps the BMI160 in I2C mode.</text>
+<text x="30" y="487" font-size="12" fill="#555">SDO to 3V3 instead = address 0x69 (firmware tries both).</text>
+<text x="30" y="504" font-size="12" fill="#555">3.3 V supply only. Most breakouts have I2C pull-ups.</text>
+<line x1="430" y1="420" x2="330" y2="420" stroke="#008a6e" stroke-width="2.5"/>
+<text x="380.0" y="414" text-anchor="middle" font-size="11" fill="#008a6e">BATT sense</text>
+<rect x="270" y="410" width="60" height="20" rx="4" fill="#fff" stroke="#444"/>
+<text x="300" y="424" text-anchor="middle" font-size="11">100k/100k</text>
+<text x="262" y="445" text-anchor="end" font-size="12" fill="#555">LiPo+ (optional)</text>
+<rect x="880" y="240" width="190" height="170" rx="8" fill="#f3f8f6" stroke="#444" stroke-width="1.5"/>
+<text x="975.0" y="262" text-anchor="middle" font-weight="bold" font-size="15">HC-SR04 #1 (toe)</text>
+<circle cx="880" cy="290" r="4" fill="#444"/>
+<text x="890" y="294" >TRIG</text>
+<circle cx="880" cy="330" r="4" fill="#444"/>
+<text x="890" y="334" >ECHO</text>
+<circle cx="880" cy="360" r="4" fill="#444"/>
+<text x="890" y="364" >VCC</text>
+<circle cx="880" cy="385" r="4" fill="#444"/>
+<text x="890" y="389" >GND</text>
+<line x1="670" y1="290" x2="880" y2="290" stroke="#008a6e" stroke-width="2.5"/>
+<text x="775.0" y="284" text-anchor="middle" font-size="11" fill="#008a6e">TRIG GPIO18</text>
+<line x1="840" y1="330" x2="880" y2="330" stroke="#ef6c00" stroke-width="2.5"/>
+<rect x="810" y="321" width="30" height="18" rx="3" fill="#fff" stroke="#444"/>
+<text x="825" y="334" text-anchor="middle" font-size="11">1k</text>
+<line x1="670" y1="330" x2="810" y2="330" stroke="#008a6e" stroke-width="2.5"/>
+<text x="745.0" y="324" text-anchor="middle" font-size="11" fill="#008a6e">ECHO GPIO19 (3.3 V side)</text>
+<circle cx="710" cy="330" r="4" fill="#444"/>
+<line x1="710" y1="330" x2="710" y2="344" stroke="#444" stroke-width="2"/>
+<rect x="695" y="344" width="30" height="18" rx="3" fill="#fff" stroke="#444"/>
+<text x="710" y="357" text-anchor="middle" font-size="11">2k</text>
+<line x1="710" y1="362" x2="710" y2="370" stroke="#444" stroke-width="2"/>
+<rect x="690" y="370" width="38" height="20" rx="10" fill="#191919"/>
+<text x="709.0" y="384" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">GND</text>
+<line x1="844" y1="360" x2="880" y2="360" stroke="#ef6c00" stroke-width="2.5"/>
+<rect x="812" y="350" width="30" height="20" rx="10" fill="#ef6c00"/>
+<text x="827.0" y="364" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">5V</text>
+<line x1="844" y1="385" x2="880" y2="385" stroke="#191919" stroke-width="2.5"/>
+<rect x="804" y="375" width="38" height="20" rx="10" fill="#191919"/>
+<text x="823.0" y="389" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">GND</text>
+<rect x="880" y="418" width="190" height="172" rx="8" fill="#f3f8f6" stroke="#444" stroke-width="1.5"/>
+<text x="975.0" y="440" text-anchor="middle" font-weight="bold" font-size="15">HC-SR04 #2 (side)</text>
+<circle cx="880" cy="450" r="4" fill="#444"/>
+<text x="890" y="454" >TRIG</text>
+<circle cx="880" cy="490" r="4" fill="#444"/>
+<text x="890" y="494" >ECHO</text>
+<circle cx="880" cy="520" r="4" fill="#444"/>
+<text x="890" y="524" >VCC</text>
+<circle cx="880" cy="545" r="4" fill="#444"/>
+<text x="890" y="549" >GND</text>
+<line x1="670" y1="450" x2="880" y2="450" stroke="#008a6e" stroke-width="2.5"/>
+<text x="775.0" y="444" text-anchor="middle" font-size="11" fill="#008a6e">TRIG GPIO16</text>
+<line x1="840" y1="490" x2="880" y2="490" stroke="#ef6c00" stroke-width="2.5"/>
+<rect x="810" y="481" width="30" height="18" rx="3" fill="#fff" stroke="#444"/>
+<text x="825" y="494" text-anchor="middle" font-size="11">1k</text>
+<line x1="670" y1="490" x2="810" y2="490" stroke="#008a6e" stroke-width="2.5"/>
+<text x="745.0" y="484" text-anchor="middle" font-size="11" fill="#008a6e">ECHO GPIO17 (3.3 V side)</text>
+<circle cx="710" cy="490" r="4" fill="#444"/>
+<line x1="710" y1="490" x2="710" y2="504" stroke="#444" stroke-width="2"/>
+<rect x="695" y="504" width="30" height="18" rx="3" fill="#fff" stroke="#444"/>
+<text x="710" y="517" text-anchor="middle" font-size="11">2k</text>
+<line x1="710" y1="522" x2="710" y2="530" stroke="#444" stroke-width="2"/>
+<rect x="690" y="530" width="38" height="20" rx="10" fill="#191919"/>
+<text x="709.0" y="544" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">GND</text>
+<line x1="844" y1="520" x2="880" y2="520" stroke="#ef6c00" stroke-width="2.5"/>
+<rect x="812" y="510" width="30" height="20" rx="10" fill="#ef6c00"/>
+<text x="827.0" y="524" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">5V</text>
+<line x1="844" y1="545" x2="880" y2="545" stroke="#191919" stroke-width="2.5"/>
+<rect x="804" y="535" width="38" height="20" rx="10" fill="#191919"/>
+<text x="823.0" y="549" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">GND</text>
+<text x="975" y="608" text-anchor="middle" font-size="12" fill="#555">#2 is optional</text>
+<line x1="470" y1="590" x2="470" y2="620" stroke="#008a6e" stroke-width="2.5"/>
+<line x1="470" y1="620" x2="700" y2="620" stroke="#008a6e" stroke-width="2.5"/>
+<text x="708" y="624" >SOS button to GND<tspan fill="#555" font-size="12"> · internal pull-up</tspan></text>
+<line x1="530" y1="590" x2="530" y2="646" stroke="#008a6e" stroke-width="2.5"/>
+<line x1="530" y1="646" x2="700" y2="646" stroke="#008a6e" stroke-width="2.5"/>
+<text x="708" y="650" >Active buzzer +<tspan fill="#555" font-size="12"> · buzzer - to GND</tspan></text>
+<line x1="590" y1="590" x2="590" y2="672" stroke="#008a6e" stroke-width="2.5"/>
+<line x1="590" y1="672" x2="700" y2="672" stroke="#008a6e" stroke-width="2.5"/>
+<text x="708" y="676" >1k to NPN base<tspan fill="#555" font-size="12"> · motor on collector, diode across motor</tspan></text>
+<line x1="640" y1="590" x2="640" y2="698" stroke="#008a6e" stroke-width="2.5"/>
+<line x1="640" y1="698" x2="700" y2="698" stroke="#008a6e" stroke-width="2.5"/>
+<text x="708" y="702" >LED<tspan fill="#555" font-size="12"> · on-board</tspan></text>
+<text x="30" y="735" font-size="12" fill="#555">HC-SR04 needs 5 V: on USB power use VIN. A bare LiPo has no 5 V rail: add a boost converter, or use the 3.3 V-capable HC-SR04P.</text>
+<text x="30" y="753" font-size="12" fill="#555">The 1k/2k ECHO divider is mandatory on 5 V parts: ESP32 pins are not 5 V tolerant.</text>
+</svg>

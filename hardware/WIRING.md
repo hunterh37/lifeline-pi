@@ -1,5 +1,8 @@
 # Wiring (BCM pin numbers)
 
+This page is the **Raspberry Pi** build. For the ESP32 pod (BMI160 IMU, HC-SR04 sonar, outputs) see
+[`ESP32-WIRING.svg`](ESP32-WIRING.svg) / [`ESP32-WIRING.png`](ESP32-WIRING.png).
+
 ```
  Raspberry Pi Zero 2 W header                 Parts
  ───────────────────────────                  ─────

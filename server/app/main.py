@@ -2,14 +2,17 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 from datetime import timedelta
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
 
 from .models import (AckIn, Alert, AlertIn, Device, Heartbeat, PushRegistration,
                      ResolveIn, now)
 from .notifier import Notifier
 from .sonar import api as sonar
+from . import stream
 
 app = FastAPI(title="Lifeline Relay", version="0.1.0")
 
@@ -19,12 +22,17 @@ notifier = Notifier()
 sockets: set[WebSocket] = set()
 OFFLINE_AFTER = timedelta(minutes=3)
 app.include_router(sonar.router)
+app.include_router(stream.router)
+stream.sonar_sink = sonar.ingest
+# The Research Studio may be served from another origin (e.g. Vercel). Comma-separated list.
+app.add_middleware(CORSMiddleware, allow_origins=os.environ.get("LIFELINE_CORS_ORIGINS", "*").split(","),
+                   allow_methods=["GET", "POST"], allow_headers=["*"])
 
 
 async def broadcast(event: str, data: dict):
     msg = json.dumps({"event": event, "data": data}, default=str)
     dead = []
-    for ws in sockets:
+    for ws in list(sockets):   # copy: the set can change while we await
         try:
             await ws.send_text(msg)
         except Exception:

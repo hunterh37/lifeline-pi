@@ -1,12 +1,19 @@
 // Lifeline Pi: ESP32 pendant firmware. Same relay API as device/ (Pi).
-// With HC-SR04s wired (pins.h) it becomes the EchoStep shoe pod: it streams IMU + sonar to the
-// relay's /sonar mapper (Wi-Fi, or USB via tools/serial_bridge.py) and buzzes on trip warnings.
+// Research stream: a sampler task reads accel+gyro at 100 Hz and the net task POSTs every sample
+// to the relay's /stream (Wi-Fi) or prints it for server/serial_bridge.py (USB). The Research
+// Studio plots it live. Set LIFELINE_STREAM 0 in secrets.h to turn the stream off.
+// With HC-SR04s wired (pins.h) it is the EchoStep shoe pod: the same stream carries sonar ranges,
+// the relay feeds them to its /sonar mapper, and the pod buzzes on trip warnings.
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <Wire.h>
+#include <esp_random.h>
+#include <esp_timer.h>
 
+#include "Bmi160Fifo.h"
 #include "FallDetector.h"
 #include "pins.h"
 
@@ -16,17 +23,24 @@
 #warning "include/secrets.h missing: using placeholders from secrets.example.h (offline mode)"
 #include "secrets.example.h"
 #endif
+#ifndef LIFELINE_STREAM
+#define LIFELINE_STREAM 1         // research stream on by default
+#endif
+#ifndef STREAM_TOKEN
+#define STREAM_TOKEN ""           // must match the relay's LIFELINE_STREAM_TOKEN if that is set
+#endif
 
-static const uint8_t MPU_ADDR = 0x68;
 static const uint32_t COUNTDOWN_MS = 15000;
 static const uint32_t HOLD_MS = 1000;
 static const uint32_t HEARTBEAT_MS = 60000;
 static const uint32_t ACK_POLL_MS = 3000;
 static const uint32_t ACK_TIMEOUT_MS = 600000;
-static const uint32_t IMU_PERIOD_MS = 10;          // 100 Hz (fall detector + EchoStep stream)
+static const uint32_t IMU_PERIOD_MS = 10;          // 100 Hz sampler task (fall detector + stream)
 static const uint32_t SONAR_PERIOD_MS = 30;        // alternate the two sonars: ~16 Hz each
 static const uint32_t SONAR_TIMEOUT_US = 25000;    // ~4.3 m
-static const uint32_t STREAM_BATCH_MS = 200;       // Wi-Fi: POST /sonar/{id}/frames 5x a second
+static const uint32_t STREAM_BATCH_MS = 200;       // Wi-Fi: POST /stream/{id}/frames 5x a second
+static const float ACCEL_RANGE_G = 16.0f;          // falls reach well past 4 g: never clip the impact
+static const float GYRO_RANGE_DPS = 2000.0f;
 
 enum class State { Idle, Countdown, WaitingAck };
 static State state = State::Idle;
@@ -36,6 +50,8 @@ static String alertId;
 static uint32_t stateSince = 0, lastHeartbeat = 0, lastAckPoll = 0;
 static bool imuOk = false;
 static FallDetector detector;
+static volatile bool fallPending = false;
+static volatile float fallPeak = 0;
 
 // ── Outputs ─────────────────────────────────────────────────────────────
 static void signal(bool on) {
@@ -55,33 +71,143 @@ static int batteryPct() {
   return constrain(map(mv, 3300, 4200, 0, 100), 0, 100);
 }
 
-// ── IMU (MPU-6050, raw registers, +/-2 g) ───────────────────────────────
-static bool imuWrite(uint8_t reg, uint8_t val) {
-  Wire.beginTransmission(MPU_ADDR);
-  Wire.write(reg); Wire.write(val);
+// ── IMU: auto-detects BMI160 (0x68/0x69), LSM6DS3 family (0x6A/0x6B) or MPU-6050 (0x68) ──
+// All configured for +/-16 g and +/-2000 dps. The BMI160 runs at its own 100 Hz ODR with its
+// anti-alias filter (normal mode, ~40 Hz 3 dB) and is drained from its FIFO, so no sample is
+// duplicated or missed by polling. LSM6DS3 / MPU-6050 are polled at 100 Hz (aliasing possible).
+enum class Imu { None, Mpu6050, Lsm6ds3, Bmi160 };
+static Imu imuType = Imu::None;
+static uint8_t imuAddr = 0;
+
+static const char* imuName() {
+  switch (imuType) {
+    case Imu::Bmi160: return "BMI160";
+    case Imu::Lsm6ds3: return "LSM6DS3";
+    case Imu::Mpu6050: return "MPU-6050";
+    default: return "none";
+  }
+}
+
+static bool i2cWrite(uint8_t addr, uint8_t reg, uint8_t val) {
+  Wire.beginTransmission(addr); Wire.write(reg); Wire.write(val);
   return Wire.endTransmission() == 0;
+}
+
+static int i2cRead8(uint8_t addr, uint8_t reg) {
+  Wire.beginTransmission(addr); Wire.write(reg);
+  if (Wire.endTransmission(false) != 0) return -1;
+  if (Wire.requestFrom(addr, (uint8_t)1) != 1) return -1;
+  return Wire.read();
+}
+
+// BMI160 registers (Bosch datasheet BST-BMI160-DS000 / BMI160_driver bmi160_defs.h)
+namespace bmi {
+const uint8_t CHIP_ID = 0x00, CHIP_ID_VAL = 0xD1, ERR = 0x02, PMU_STATUS = 0x03, FIFO_LEN = 0x22,
+              FIFO_DATA = 0x24, ACC_CONF = 0x40, ACC_RANGE = 0x41, GYR_CONF = 0x42, GYR_RANGE = 0x43,
+              FIFO_CFG1 = 0x47, CMD = 0x7E;
+const uint8_t CONF_100HZ_NORMAL = (0x02 << 4) | 0x08;   // bwp normal, ODR 100 Hz (acc and gyr)
+const uint8_t RANGE_16G = 0x0C, RANGE_2000DPS = 0x00;
+const uint8_t FIFO_GYR_ACC_HEADER = 0x80 | 0x40 | 0x10;  // gyr_en | acc_en | header_en
+const uint8_t CMD_RESET = 0xB6, CMD_ACC_NORMAL = 0x11, CMD_GYR_NORMAL = 0x15, CMD_FIFO_FLUSH = 0xB0;
+const float ACC_LSB_PER_G = 2048.0f, GYR_LSB_PER_DPS = 16.4f;
+}  // namespace bmi
+
+static bool bmiBegin(uint8_t a) {
+  i2cWrite(a, bmi::CMD, bmi::CMD_RESET);
+  delay(100);
+  if (i2cRead8(a, bmi::CHIP_ID) != bmi::CHIP_ID_VAL) return false;
+  i2cWrite(a, bmi::ACC_CONF, bmi::CONF_100HZ_NORMAL);
+  i2cWrite(a, bmi::ACC_RANGE, bmi::RANGE_16G);
+  i2cWrite(a, bmi::GYR_CONF, bmi::CONF_100HZ_NORMAL);
+  i2cWrite(a, bmi::GYR_RANGE, bmi::RANGE_2000DPS);
+  i2cWrite(a, bmi::CMD, bmi::CMD_ACC_NORMAL);
+  delay(10);
+  i2cWrite(a, bmi::CMD, bmi::CMD_GYR_NORMAL);
+  delay(100);                                        // gyro start-up is up to ~80 ms
+  int pmu = i2cRead8(a, bmi::PMU_STATUS);
+  if (pmu != 0x14) Serial.printf("[imu] BMI160 PMU_STATUS 0x%02X (want 0x14: acc+gyr normal), ERR 0x%02X\n",
+                                 pmu, i2cRead8(a, bmi::ERR));
+  i2cWrite(a, bmi::FIFO_CFG1, bmi::FIFO_GYR_ACC_HEADER);
+  i2cWrite(a, bmi::CMD, bmi::CMD_FIFO_FLUSH);
+  return true;
 }
 
 static bool imuBegin() {
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
   Wire.setClock(400000);
-  if (!imuWrite(0x6B, 0x01)) return false;   // wake, PLL on gyro X
-  imuWrite(0x1A, 0x03);                      // DLPF 44 Hz
-  imuWrite(0x1B, 0x08);                      // gyro +/-500 dps  (65.5 LSB/dps)
-  imuWrite(0x1C, 0x08);                      // accel +/-4 g     (8192 LSB/g): heel strikes exceed 2 g
+  const uint8_t bmiAddrs[] = {0x68, 0x69};             // SDO to GND / to VDDIO
+  for (uint8_t a : bmiAddrs) {
+    if (i2cRead8(a, bmi::CHIP_ID) == bmi::CHIP_ID_VAL && bmiBegin(a)) {
+      imuAddr = a; imuType = Imu::Bmi160;
+      return true;
+    }
+  }
+  const uint8_t lsmAddrs[] = {0x6A, 0x6B};
+  for (uint8_t a : lsmAddrs) {
+    int who = i2cRead8(a, 0x0F);                       // WHO_AM_I
+    if (who == 0x69 || who == 0x6A || who == 0x6C) {   // LSM6DS3 / LSM6DS3TR-C / LSM6DSO
+      imuAddr = a; imuType = Imu::Lsm6ds3;
+      i2cWrite(a, 0x12, 0x44);                         // CTRL3_C: block data update + auto-increment
+      i2cWrite(a, 0x11, 0x6C);                         // CTRL2_G: 416 Hz, +/-2000 dps (70 mdps/LSB)
+      return i2cWrite(a, 0x10, 0x64);                  // CTRL1_XL: 416 Hz, +/-16 g (0.488 mg/LSB)
+    }
+  }
+  if (!i2cWrite(0x68, 0x6B, 0x01)) return false;     // MPU-6050: wake, PLL on gyro X
+  imuAddr = 0x68; imuType = Imu::Mpu6050;
+  i2cWrite(0x68, 0x1A, 0x03);                        // DLPF 44 Hz (limits aliasing at 100 Hz polling)
+  i2cWrite(0x68, 0x1B, 0x18);                        // gyro +/-2000 dps (16.4 LSB/dps)
+  i2cWrite(0x68, 0x1C, 0x18);                        // accel +/-16 g   (2048 LSB/g)
   return true;
 }
 
-// Accel in g, gyro in deg/s, already remapped to the shoe body frame (pins.h IMU_X/Y/Z).
+// Raw BMI160 counts -> g, deg/s in the body frame (pins.h IMU_X/Y/Z).
+static void bmiScale(const int16_t g[3], const int16_t a[3], float& ax, float& ay, float& az,
+                     float& gx, float& gy, float& gz) {
+  float a0 = a[0] / bmi::ACC_LSB_PER_G, a1 = a[1] / bmi::ACC_LSB_PER_G, a2 = a[2] / bmi::ACC_LSB_PER_G;
+  float g0 = g[0] / bmi::GYR_LSB_PER_DPS, g1 = g[1] / bmi::GYR_LSB_PER_DPS, g2 = g[2] / bmi::GYR_LSB_PER_DPS;
+  ax = IMU_X(a0, a1, a2); ay = IMU_Y(a0, a1, a2); az = IMU_Z(a0, a1, a2);
+  gx = IMU_X(g0, g1, g2); gy = IMU_Y(g0, g1, g2); gz = IMU_Z(g0, g1, g2);
+}
+
+// Drains the BMI160 FIFO into buf (I2C reads of <= 117 bytes: the Arduino Wire buffer is 128).
+// Returns bytes read, or -1 on an I2C error.
+static int bmiReadFifo(uint8_t* buf, int cap) {
+  Wire.beginTransmission(imuAddr); Wire.write(bmi::FIFO_LEN);
+  if (Wire.endTransmission(false) != 0 || Wire.requestFrom(imuAddr, (uint8_t)2) != 2) return -1;
+  int lo = Wire.read(), hi = Wire.read();
+  int len = lo | ((hi & 0x07) << 8);                 // 11-bit byte count
+  if (len > cap) len = cap;
+  int got = 0;
+  while (got < len) {
+    uint8_t chunk = (uint8_t)min(117, len - got);
+    Wire.beginTransmission(imuAddr); Wire.write(bmi::FIFO_DATA);
+    if (Wire.endTransmission(false) != 0 || Wire.requestFrom(imuAddr, chunk) != chunk) return -1;
+    for (int i = 0; i < chunk; i++) buf[got++] = Wire.read();
+  }
+  return got;
+}
+
+// Accel in g, gyro in deg/s, remapped to the body frame (pins.h IMU_X/Y/Z). Polled IMUs only.
 static bool imuRead(float& ax, float& ay, float& az, float& gx, float& gy, float& gz) {
-  Wire.beginTransmission(MPU_ADDR);
-  Wire.write(0x3B);
+  const bool lsm = imuType == Imu::Lsm6ds3;
+  const uint8_t n = lsm ? 12 : 14;
+  Wire.beginTransmission(imuAddr);
+  Wire.write(lsm ? 0x22 : 0x3B);                     // LSM: gyro then accel; MPU: accel, temp, gyro
   if (Wire.endTransmission(false) != 0) return false;
-  if (Wire.requestFrom(MPU_ADDR, (uint8_t)14) != 14) return false;
+  if (Wire.requestFrom(imuAddr, n) != n) return false;
   int16_t r[7];
-  for (auto& v : r) v = (Wire.read() << 8) | Wire.read();
-  float a0 = r[0] / 8192.0f, a1 = r[1] / 8192.0f, a2 = r[2] / 8192.0f;
-  float g0 = r[4] / 65.5f, g1 = r[5] / 65.5f, g2 = r[6] / 65.5f;   // r[3] = temperature
+  for (int i = 0; i < n / 2; i++) {
+    uint8_t x = Wire.read(), y = Wire.read();        // two statements: evaluation order is defined
+    r[i] = lsm ? (int16_t)((y << 8) | x) : (int16_t)((x << 8) | y);   // LSM is little-endian
+  }
+  float a0, a1, a2, g0, g1, g2;
+  if (lsm) {
+    a0 = r[3] * 0.000488f; a1 = r[4] * 0.000488f; a2 = r[5] * 0.000488f;
+    g0 = r[0] * 0.070f;    g1 = r[1] * 0.070f;    g2 = r[2] * 0.070f;
+  } else {
+    a0 = r[0] / 2048.0f; a1 = r[1] / 2048.0f; a2 = r[2] / 2048.0f;
+    g0 = r[4] / 16.4f;   g1 = r[5] / 16.4f;   g2 = r[6] / 16.4f;   // r[3] = temperature
+  }
   ax = IMU_X(a0, a1, a2); ay = IMU_Y(a0, a1, a2); az = IMU_Z(a0, a1, a2);
   gx = IMU_X(g0, g1, g2); gy = IMU_Y(g0, g1, g2); gz = IMU_Z(g0, g1, g2);
   return true;
@@ -98,6 +224,7 @@ struct Sonar {
 };
 static Sonar sonars[2] = {{PIN_SONAR1_TRIG, PIN_SONAR1_ECHO}, {PIN_SONAR2_TRIG, PIN_SONAR2_ECHO}};
 static int16_t sonarMm[2] = {-1, -1};   // latest unreported reading: -1 none, 0 no echo, else mm
+static portMUX_TYPE sonarMux = portMUX_INITIALIZER_UNLOCKED;
 static uint8_t sonarNext = 0;
 static uint32_t lastSonar = 0;
 static bool shoeMode = false;           // at least one HC-SR04 answered at boot
@@ -155,7 +282,9 @@ static void sonarBegin() {
 static void sonarTick(uint32_t now) {
   for (int i = 0; i < 2; i++) {
     int16_t mm;
-    if (sonarPoll(sonars[i], mm) && sonars[i].present) sonarMm[i] = mm;
+    if (sonarPoll(sonars[i], mm) && sonars[i].present) {
+      portENTER_CRITICAL(&sonarMux); sonarMm[i] = mm; portEXIT_CRITICAL(&sonarMux);
+    }
   }
   if (now - lastSonar < SONAR_PERIOD_MS) return;
   lastSonar = now;
@@ -217,7 +346,10 @@ static int tunnelJson(const char* method, const String& path, const String& body
   req["id"] = id; req["m"] = method; req["p"] = path;
   if (body.length()) req["b"] = serialized(body);
   tunnelReply = "";
-  Serial.print('@'); serializeJson(req, Serial); Serial.println();
+  String line = "@";
+  serializeJson(req, line);
+  line += '\n';
+  Serial.print(line);                    // one write: the net task prints stream lines concurrently
   uint32_t t0 = millis();
   while (millis() - t0 < 6000) {
     serialPoll();
@@ -289,68 +421,186 @@ static String alertStatus() {
   return r["status"].as<String>();
 }
 
-// ── EchoStep stream: samples go to the relay over Wi-Fi (batched, on core 0) or USB serial ──
-struct Frame { uint32_t t; int16_t a[3]; int16_t g[3]; int16_t r[2]; };   // mg, cdps, mm
-static const int RING = 512;
-static Frame ring[RING];
-static volatile uint32_t ringHead = 0, ringTail = 0;
+// ── Research stream: sampler task (core 1) -> ring buffer -> net task (core 0) ──────────
+// Each sample carries an acquisition index (gaps = lost samples, wherever they were lost) and the
+// esp_timer clock in microseconds, so the relay can measure rate, jitter and loss honestly.
+struct Sample { uint32_t idx; int64_t tUs; int16_t a[3]; int32_t g[3]; int16_t r[2]; };  // mg, cdps, mm
+static const int RING = 1024;                       // ~10 s at 100 Hz: rides out slow POSTs
+static Sample ring[RING];
+static volatile uint32_t ringHead = 0, ringTail = 0, ringDropped = 0;
 static portMUX_TYPE ringMux = portMUX_INITIALIZER_UNLOCKED;
+static uint32_t bootId = 0;
 
-static void pushFrame(const Frame& f) {
+static void pushSample(const Sample& f) {
   portENTER_CRITICAL(&ringMux);
   ring[ringHead % RING] = f;
   ringHead++;
-  if (ringHead - ringTail > RING) ringTail = ringHead - RING;   // drop oldest if the network stalls
+  if (ringHead - ringTail > RING) { ringTail = ringHead - RING; ringDropped++; }   // drop oldest
   portEXIT_CRITICAL(&ringMux);
+}
+
+// Copy up to max samples starting at the tail without consuming them; returns the tail used.
+static uint32_t peekSamples(Sample* out, int max, int& n) {
+  portENTER_CRITICAL(&ringMux);
+  uint32_t tail = ringTail;
+  n = 0;
+  while (n < max && tail + n != ringHead) { out[n] = ring[(tail + n) % RING]; n++; }
+  portEXIT_CRITICAL(&ringMux);
+  return tail;
+}
+
+static void consumeSamples(uint32_t tail, int n) {
+  portENTER_CRITICAL(&ringMux);
+  if (ringTail - tail < (uint32_t)n) ringTail = tail + n;   // the sampler may have moved it already
+  portEXIT_CRITICAL(&ringMux);
+}
+
+static void handleSample(uint32_t idx, int64_t t, float ax, float ay, float az, float gx, float gy, float gz) {
+  // Heel strikes look like falls, so the fall detector only runs when worn as a pendant.
+  if (!shoeMode && !fallPending && detector.update(t / 1e6f, ax, ay, az)) {
+    fallPeak = detector.peakG(); fallPending = true;
+  }
+  if (!LIFELINE_STREAM && !shoeMode) return;
+  Sample f{idx, t, {(int16_t)lroundf(ax * 1000), (int16_t)lroundf(ay * 1000), (int16_t)lroundf(az * 1000)},
+           {(int32_t)lroundf(gx * 100), (int32_t)lroundf(gy * 100), (int32_t)lroundf(gz * 100)}, {-1, -1}};
+  portENTER_CRITICAL(&sonarMux);
+  f.r[0] = sonarMm[0]; f.r[1] = sonarMm[1]; sonarMm[0] = sonarMm[1] = -1;
+  portEXIT_CRITICAL(&sonarMux);
+  pushSample(f);
+}
+
+// Polled IMUs: t_us is the moment of the I2C read, so the relay's jitter figures are real.
+static void pollLoop() {
+  TickType_t wake = xTaskGetTickCount();
+  uint32_t idx = 0;
+  for (;;) {
+    vTaskDelayUntil(&wake, pdMS_TO_TICKS(IMU_PERIOD_MS));
+    float ax, ay, az, gx, gy, gz;
+    int64_t t = esp_timer_get_time();
+    idx++;                                           // counts attempts: a failed read is a lost sample
+    if (imuRead(ax, ay, az, gx, gy, gz)) handleSample(idx, t, ax, ay, az, gx, gy, gz);
+  }
+}
+
+// BMI160: samples come from the sensor's own 100 Hz clock via the FIFO. t_us is RECONSTRUCTED:
+// the newest frame gets the read time and earlier frames are spaced by the measured ODR period
+// (a slow average of read-to-read time / frames), so dt jitter in the QC panel reflects that
+// estimate, not acquisition timing. FIFO overflow arrives as a skip frame and becomes an idx gap.
+static void fifoLoop() {
+  static uint8_t buf[1040];
+  TickType_t wake = xTaskGetTickCount();
+  uint32_t idx = 0;
+  float periodUs = 10000.0f;
+  int64_t lastRead = 0;
+  for (;;) {
+    vTaskDelayUntil(&wake, pdMS_TO_TICKS(40));      // ~4 frames per read; FIFO holds ~78
+    int n = bmiReadFifo(buf, sizeof buf);
+    int64_t tRead = esp_timer_get_time();
+    if (n <= 0) continue;
+    size_t frames = 0;
+    bmi160::FifoResult cnt = bmi160::parseFifo(buf, n, [&](const int16_t*, const int16_t*) { frames++; });
+    if (lastRead && frames && cnt.skipped == 0 && !cnt.corrupt) {
+      float p = (tRead - lastRead) / (float)frames;
+      if (p > 8000 && p < 12000) periodUs += 0.02f * (p - periodUs);   // ODR tolerance is a few %
+    }
+    lastRead = tRead;
+    idx += cnt.skipped;
+    size_t k = 0;
+    bmi160::parseFifo(buf, n, [&](const int16_t* g, const int16_t* a) {
+      float ax, ay, az, gx, gy, gz;
+      bmiScale(g, a, ax, ay, az, gx, gy, gz);
+      int64_t t = tRead - (int64_t)((frames - 1 - k) * periodUs);
+      handleSample(++idx, t, ax, ay, az, gx, gy, gz);
+      k++;
+    });
+    if (cnt.corrupt) {                               // lost frame alignment: start clean
+      Serial.println("[imu] BMI160 FIFO desync, flushing");
+      i2cWrite(imuAddr, bmi::CMD, bmi::CMD_FIFO_FLUSH);
+      idx += 4;                                      // ~one read period lost (approximate)
+    }
+  }
+}
+
+static void samplerTask(void*) {
+  if (imuType == Imu::Bmi160) fifoLoop();
+  else pollLoop();
+}
+
+static int postStream(HTTPClient& http, WiFiClient& plain, WiFiClientSecure& tls, const String& url,
+                      const Sample* b, int n, String& resp) {
+  String body;
+  body.reserve(160 + n * 80);
+  body += "{\"imu\":\""; body += imuName();
+  body += "\",\"accel_range_g\":"; body += ACCEL_RANGE_G;
+  body += ",\"gyro_range_dps\":"; body += GYRO_RANGE_DPS;
+  body += ",\"dropped\":"; body += ringDropped;
+  body += ",\"boot\":"; body += bootId;
+  body += shoeMode ? ",\"sonar\":true" : ",\"sonar\":false";
+  body += imuType == Imu::Bmi160 ? ",\"timing\":\"fifo\"" : ",\"timing\":\"polled\"";
+  body += ",\"samples\":[";
+  char buf[128];
+  for (int i = 0; i < n; i++) {
+    const Sample& f = b[i];
+    snprintf(buf, sizeof buf, "%s[%lu,%lld,%.3f,%.3f,%.3f,%.2f,%.2f,%.2f,%.1f,%.1f]", i ? "," : "",
+             (unsigned long)f.idx, (long long)f.tUs, f.a[0] / 1000.0f, f.a[1] / 1000.0f, f.a[2] / 1000.0f,
+             f.g[0] / 100.0f, f.g[1] / 100.0f, f.g[2] / 100.0f,
+             f.r[0] < 0 ? -1.0f : f.r[0] / 10.0f, f.r[1] < 0 ? -1.0f : f.r[1] / 10.0f);
+    body += buf;
+  }
+  body += "]}";
+  http.setReuse(true);
+  http.setTimeout(3000);
+  bool ok = url.startsWith("https") ? http.begin(tls, url) : http.begin(plain, url);
+  if (!ok) return -1;
+  http.addHeader("Content-Type", "application/json");
+  if (strlen(STREAM_TOKEN)) http.addHeader("X-Stream-Token", STREAM_TOKEN);
+  int code = http.POST(body);
+  if (code > 0) resp = http.getString();
+  http.end();
+  return code;
 }
 
 static void netTask(void*) {
   HTTPClient http;
-  String url = String(RELAY_URL) + "/sonar/" + DEVICE_ID + "/frames";
+  WiFiClient plain;
+  WiFiClientSecure tls;
+  tls.setInsecure();   // encrypts but does not verify the relay's certificate; pin a CA for real use
+  String url = String(RELAY_URL) + "/stream/" + DEVICE_ID + "/frames";
+  static Sample batch[120];
+  uint32_t lastHdr = 0;
   for (;;) {
     vTaskDelay(pdMS_TO_TICKS(STREAM_BATCH_MS));
-    if (WiFi.status() != WL_CONNECTED) continue;
-    String body = "{\"samples\":[";
-    int n = 0;
-    while (n < 120) {
-      Frame f;
-      portENTER_CRITICAL(&ringMux);
-      bool have = ringTail != ringHead;
-      if (have) f = ring[ringTail++ % RING];
-      portEXIT_CRITICAL(&ringMux);
-      if (!have) break;
-      char buf[120];
-      snprintf(buf, sizeof buf, "%s[%lu,%.3f,%.3f,%.3f,%.2f,%.2f,%.2f,%.1f,%.1f]", n ? "," : "",
-               (unsigned long)f.t, f.a[0] / 1000.0f, f.a[1] / 1000.0f, f.a[2] / 1000.0f,
-               f.g[0] / 100.0f, f.g[1] / 100.0f, f.g[2] / 100.0f,
-               f.r[0] < 0 ? -1.0f : f.r[0] / 10.0f, f.r[1] < 0 ? -1.0f : f.r[1] / 10.0f);
-      body += buf;
-      n++;
-    }
+    int n;
+    uint32_t tail = peekSamples(batch, 120, n);
     if (!n) continue;
-    body += "]}";
-    http.setReuse(true);
-    http.setTimeout(3000);
-    if (!http.begin(url)) continue;
-    http.addHeader("Content-Type", "application/json");
-    int code = http.POST(body);
-    if (code == 200) {
-      JsonDocument r;
-      if (!deserializeJson(r, http.getString()) && !r["warn"].isNull()) tripWarning(r["warn"]["label"].as<String>());
-    }
-    http.end();
+    if (WiFi.status() == WL_CONNECTED) {
+      String resp;
+      int code = postStream(http, plain, tls, url, batch, n, resp);
+      if (code == 200) {
+        consumeSamples(tail, n);
+        JsonDocument r;
+        if (!deserializeJson(r, resp) && !r["warn"].isNull()) tripWarning(r["warn"]["label"].as<String>());
+      } else if (code == 401 || code == 422) {
+        consumeSamples(tail, n);                 // will never succeed: don't wedge the ring
+        Serial.printf("[stream] relay refused batch (%d)\n", code);
+      }                                          // else keep the samples and retry next round
+    } else if (bridgeUp()) {
+      if (millis() - lastHdr > 1000) {           // header for the bridge: boot imu ranges dropped sonar
+        lastHdr = millis();
+        Serial.printf("H %lu %s %.0f %.0f %lu %d %s\n", (unsigned long)bootId, imuName(), ACCEL_RANGE_G,
+                      GYRO_RANGE_DPS, (unsigned long)ringDropped, shoeMode ? 1 : 0,
+                      imuType == Imu::Bmi160 ? "fifo" : "polled");
+      }
+      char line[112];
+      for (int i = 0; i < n; i++) {
+        const Sample& f = batch[i];
+        snprintf(line, sizeof line, "S %lu %lld %d %d %d %ld %ld %ld %d %d\n", (unsigned long)f.idx,
+                 (long long)f.tUs, f.a[0], f.a[1], f.a[2], (long)f.g[0], (long)f.g[1], (long)f.g[2], f.r[0], f.r[1]);
+        Serial.print(line);
+      }
+      consumeSamples(tail, n);
+    }                                            // no link at all: the ring overflows and counts drops
   }
-}
-
-static void streamSample(uint32_t now, float ax, float ay, float az, float gx, float gy, float gz) {
-  Frame f{now, {(int16_t)(ax * 1000), (int16_t)(ay * 1000), (int16_t)(az * 1000)},
-          {(int16_t)constrain(gx * 100, -32767, 32767), (int16_t)constrain(gy * 100, -32767, 32767),
-           (int16_t)constrain(gz * 100, -32767, 32767)}, {sonarMm[0], sonarMm[1]}};
-  sonarMm[0] = sonarMm[1] = -1;
-  if (WiFi.status() == WL_CONNECTED) pushFrame(f);
-  else if (bridgeUp())
-    Serial.printf("F %lu %d %d %d %d %d %d %d %d\n", (unsigned long)f.t, f.a[0], f.a[1], f.a[2],
-                  f.g[0], f.g[1], f.g[2], f.r[0], f.r[1]);
 }
 
 // ── State machine ───────────────────────────────────────────────────────
@@ -382,31 +632,27 @@ void setup() {
   signal(false);
   imuOk = imuBegin();
   sonarBegin();
+  bootId = esp_random();
   Serial.printf("\nLifeline ESP32 %s | IMU %s | sonar #1 %s #2 %s | %s | relay %s\n", DEVICE_ID,
-                imuOk ? "ok" : "NOT FOUND", sonars[0].present ? "ok" : "-", sonars[1].present ? "ok" : "-",
+                imuOk ? imuName() : "NOT FOUND", sonars[0].present ? "ok" : "-", sonars[1].present ? "ok" : "-",
                 shoeMode ? "EchoStep shoe mode" : "pendant mode", RELAY_URL);
   if (strcmp(WIFI_SSID, "your-wifi-or-hotspot") != 0) wifiEnsure();
   else Serial.println("[wifi] no secrets.h: waiting for the USB bridge (tools/serial_bridge.py)");
+  if (imuOk) xTaskCreatePinnedToCore(samplerTask, "imu", 4096, nullptr, 3, nullptr, 1);
   xTaskCreatePinnedToCore(netTask, "net", 8192, nullptr, 1, nullptr, 0);
   chime();
 }
 
 void loop() {
-  static uint32_t lastSample = 0;
   uint32_t now = millis();
   if (strcmp(WIFI_SSID, "your-wifi-or-hotspot") != 0) wifiEnsure();
   serialPoll();
   handleButton();
   if (shoeMode) sonarTick(now);
 
-  if (imuOk && now - lastSample >= IMU_PERIOD_MS) {
-    lastSample = now;
-    float ax, ay, az, gx, gy, gz;
-    if (imuRead(ax, ay, az, gx, gy, gz)) {
-      if (shoeMode) streamSample(now, ax, ay, az, gx, gy, gz);
-      // Heel strikes look like falls, so the fall detector only runs when worn as a pendant.
-      else if (detector.update(now / 1000.0f, ax, ay, az)) trigger("fall", detector.peakG());
-    }
+  if (fallPending) {                             // set by the sampler task
+    trigger("fall", fallPeak);
+    fallPending = false;
   }
 
   if (warnUntil && state == State::Idle) {       // trip warning: two short buzzes

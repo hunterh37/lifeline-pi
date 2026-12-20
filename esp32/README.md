@@ -29,9 +29,22 @@ In VS Code: **File → Open Folder → `lifeline-pi/esp32`**. The PlatformIO too
 
 ## Wiring (see `include/pins.h`)
 
+Full diagram with the BMI160 and HC-SR04s: [`hardware/ESP32-WIRING.svg`](../hardware/ESP32-WIRING.svg)
+(regenerate with `python3 docs/build_wiring_svg.py`). The IMU is auto-detected at boot: **BMI160**
+(0x68/0x69, read from its FIFO), LSM6DS3 family (0x6A/0x6B) or MPU-6050 (0x68), all at ±16 g / ±2000 °/s.
+
+## Research stream
+
+With `LIFELINE_STREAM 1` (default, in `secrets.h`) every IMU sample goes to the relay's
+`/stream/{DEVICE_ID}/frames` about 5 times a second (or over USB through `server/serial_bridge.py`)
+for the Research Studio (`studio/`). Each sample carries an acquisition counter and a microsecond
+timestamp so the Studio can measure loss and timing. Set `STREAM_TOKEN` if the relay requires one.
+The firmware has **not been compiled or run on hardware in CI**; check the boot line says `IMU BMI160`.
+
 | Part | ESP32 pin |
 |---|---|
-| MPU-6050 SDA / SCL / VCC / GND | GPIO21 / GPIO22 / 3V3 / GND |
+| IMU (BMI160 / LSM6DS3 / MPU-6050) SDA / SCL / VCC / GND | GPIO21 / GPIO22 / 3V3 / GND |
+| BMI160 CS / SDO | 3V3 (I2C mode) / GND (address 0x68) |
 | SOS button (to GND) | GPIO27 |
 | LED | GPIO2 (on-board) |
 | Active buzzer + | GPIO25 |
