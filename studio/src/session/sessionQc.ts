@@ -2,6 +2,7 @@
 // panel. Thresholds are first-pass engineering choices, not standards.
 
 import { LM_STRIDE, N_LANDMARKS } from "../camera/obfuscate";
+import { restExplanation, restLevel, restMagnitude } from "../gravity";
 import { overall, type Check, type Level } from "../qc";
 import { labelById } from "./labels";
 import type { SessionData } from "./recorder";
@@ -16,6 +17,8 @@ export interface SessionStats {
   imu_lost_pct: number | null;
   imu_rate_hz: number | null;
   imu_clipped: number;
+  /** Median |a| (g) in the stillest second of the recording; null when no second was still. */
+  imu_rest_g: number | null;
   imu_coverage_pct: number | null;
   device_restarts: number;
   duplicate_samples: number;
@@ -50,6 +53,9 @@ export function sessionStats(d: SessionData): SessionStats {
       if (Math.abs(m.ax[i]) >= a || Math.abs(m.ay[i]) >= a || Math.abs(m.az[i]) >= a ||
           Math.abs(m.gx[i]) >= g || Math.abs(m.gy[i]) >= g || Math.abs(m.gz[i]) >= g) clipped++;
   }
+  const amag = new Float64Array(n);
+  for (let i = 0; i < n; i++) amag[i] = Math.hypot(m.ax[i], m.ay[i], m.az[i]);
+  const rest = restMagnitude(amag);
   let coverage: number | null = null;
   if (n && dur > 0) {
     const from = Math.max(d.t_start_host_ms, m.t_host_ms[0]);
@@ -89,6 +95,7 @@ export function sessionStats(d: SessionData): SessionStats {
     imu_lost_pct: n + d.lost_samples ? (100 * d.lost_samples) / (n + d.lost_samples) : null,
     imu_rate_hz: spanUs > 0 ? (steps * 1e6) / spanUs : null,
     imu_clipped: clipped,
+    imu_rest_g: rest.rest_g,
     imu_coverage_pct: coverage,
     device_restarts: d.device_restarts,
     duplicate_samples: d.duplicate_samples,
@@ -137,6 +144,17 @@ export function sessionChecks(d: SessionData, s: SessionStats = sessionStats(d))
       level: s.imu_clipped === 0 ? "ok" : "warn",
       why: `Samples at or above ${CLIP_FRACTION * 100} % of full scale (±${d.device!.accel_range_g} g, ±${d.device!.gyro_range_dps} °/s). Clipped impacts understate the peak.`,
     });
+    if (s.imu_samples > 0) {
+      const level = restLevel(s.imu_rest_g);
+      checks.push({
+        label: "Acceleration at rest", value: s.imu_rest_g === null ? "no still second" : fmt(s.imu_rest_g, " g", 2),
+        level: s.imu_rest_g === null ? "warn" : level,
+        why: s.imu_rest_g === null
+          ? "The recording has no still second, so the accelerometer scale could not be checked. Start each recording with two seconds of standing still."
+          : level === "ok" ? "The stillest second reads about 1 g, as gravity should: the scale is plausible."
+          : restExplanation(s.imu_rest_g),
+      });
+    }
     checks.push({
       label: "IMU coverage", value: fmt(s.imu_coverage_pct, " %", 1),
       level: lo(s.imu_coverage_pct, 95, 80),

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import CameraPanel, { type CameraHandle } from "./camera/CameraPanel";
 import type { ObfuscationMode } from "./camera/obfuscate";
+import { restMagnitude, type RestResult } from "./gravity";
 import LivePlot from "./LivePlot";
 import { overall, qcChecks, type Level } from "./qc";
 import {
@@ -33,9 +34,9 @@ function ago(seconds: number): string {
   return `${Math.round(seconds / 3600)} h`;
 }
 
-function QcPanel({ s }: { s: StreamSummary | null }) {
+function QcPanel({ s, rest }: { s: StreamSummary | null; rest: RestResult | null }) {
   if (!s) return <section className="card qc"><h3>Data quality</h3><p className="muted">Waiting for stats…</p></section>;
-  const checks = qcChecks(s);
+  const checks = qcChecks(s, s.live ? rest : null);
   const all = overall(checks);
   return (
     <section className="card qc">
@@ -77,6 +78,7 @@ export default function App() {
   const [camRunning, setCamRunning] = useState(false);
   const [recording, setRecording] = useState(false);
   const recorder = useMemo(() => new SessionRecorder(), []);
+  const [rest, setRest] = useState<RestResult | null>(null);
   const onPose = useCallback((t: number, lm: Float32Array | null) => recorder.addPose(t, lm), [recorder]);
 
   useEffect(() => {
@@ -106,6 +108,16 @@ export default function App() {
       onStatus: setStatus,
     });
   }, [cfg, selected, buffer, recorder]);
+
+  // Gravity check on the last 5 s of the live signal, once a second.
+  useEffect(() => {
+    setRest(null);
+    const id = window.setInterval(() => {
+      const [, amag] = buffer.window(5, ["amag"]);
+      setRest(restMagnitude(amag.map((v) => (v === null ? NaN : v))));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [buffer]);
 
   // The polled device list is the relay's current word on whether a device is sending. The
   // WebSocket only brings statistics while batches arrive, so on its own it would keep saying
@@ -195,7 +207,7 @@ export default function App() {
                   { ch: "gy", label: "y", colorVar: "--series-2" },
                   { ch: "gz", label: "z", colorVar: "--series-3" },
                 ]} />
-              <QcPanel s={shown} />
+              <QcPanel s={shown} rest={rest} />
               <p className="muted small">
                 Gaps in the lines are lost samples, not zero values. Time axis is the device clock, newest sample at 0.
               </p>

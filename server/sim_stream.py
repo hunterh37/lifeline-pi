@@ -46,6 +46,8 @@ def main():
     ap.add_argument("--loss", type=float, default=0.0, help="fraction of batches dropped in transit")
     ap.add_argument("--jitter-ms", type=float, default=0.3, help="std of sample timing jitter")
     ap.add_argument("--seconds", type=float, default=0, help="stop after this long (0 = forever)")
+    ap.add_argument("--accel-scale", type=float, default=1.0,
+                    help="multiply acceleration by this (8 imitates a sensor left at +-2 g under a +-16 g scale)")
     a = ap.parse_args()
 
     rng = random.Random(1)
@@ -61,7 +63,9 @@ def main():
         time.sleep(max(0.0, next_t - time.monotonic()))
         t = next_t - start
         t_us = int((t + rng.gauss(0, a.jitter_ms / 1000)) * 1e6)
-        batch.append([idx, t_us, *[round(v, 4) for v in synth(t, a.fall_every, rng)]])
+        v = synth(t, a.fall_every, rng)
+        v[:3] = [max(-16.0, min(16.0, x * a.accel_scale)) for x in v[:3]]   # a real sensor saturates at full scale
+        batch.append([idx, t_us, *[round(x, 4) for x in v]])
         idx += 1
         if len(batch) >= int(a.hz / 5):
             if rng.random() < a.loss:

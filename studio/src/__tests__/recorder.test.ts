@@ -192,3 +192,40 @@ describe("label set", () => {
     expect(labelByKey("Q")?.id).toBe("fall_forward");
   });
 });
+
+describe("session QC: accelerometer scale", () => {
+  function recordScaled(scale: number, still: boolean) {
+    const r = new SessionRecorder();
+    r.start(meta, device, null, T0);
+    for (let b = 0; b < 25; b++) {
+      const e = batch(b * 20, 20);
+      for (let i = 0; i < e.idx.length; i++) {
+        const wobble = still ? 0 : 0.4 * Math.sin(e.idx[i] / 4);
+        e.ax[i] = 0; e.ay[i] = 0; e.az[i] = scale * (1 + wobble);
+      }
+      r.addSamples(e, arrival(e));
+    }
+    r.beginStop(T0 + 5000);
+    return r.finish();
+  }
+  const rest = (d: ReturnType<typeof recordScaled>) => sessionChecks(d).find((c) => c.label === "Acceleration at rest");
+
+  it("passes a still second at 1 g", () => {
+    const d = recordScaled(1, true);
+    expect(sessionStats(d).imu_rest_g).toBeCloseTo(1, 6);
+    expect(rest(d)?.level).toBe("ok");
+  });
+
+  it("fails a recording whose still second reads 8 g", () => {
+    const d = recordScaled(8, true);
+    expect(rest(d)?.level).toBe("fail");
+    expect(rest(d)?.why).toContain("8x too large");
+    expect(overall(sessionChecks(d))).toBe("fail");
+  });
+
+  it("warns when the recording has no still second to check", () => {
+    const d = recordScaled(1, false);
+    expect(sessionStats(d).imu_rest_g).toBeNull();
+    expect(rest(d)?.level).toBe("warn");
+  });
+});
