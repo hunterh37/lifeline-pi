@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+ios/Lifeline.xcodeproj/
+ios/build/
+DerivedData/
+xcuserdata/
+device/config.toml
+*.p8
+.env

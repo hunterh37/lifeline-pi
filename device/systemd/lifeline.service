@@ -1,0 +1,14 @@
+[Unit]
+Description=Lifeline Pi emergency device
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/lifeline-pi/device
+ExecStart=/home/pi/lifeline-pi/device/.venv/bin/python -m lifeline --config config.toml
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

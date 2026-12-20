@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/hunterh37/lifeline-pi/shared/alert.schema.json",
+  "title": "Lifeline contract",
+  "$defs": {
+    "AlertIn": {
+      "type": "object",
+      "required": ["device_id", "kind"],
+      "properties": {
+        "device_id": { "type": "string" },
+        "kind": { "enum": ["sos", "fall", "inactivity", "low_battery"] },
+        "triggered_at": { "type": "string", "format": "date-time" },
+        "battery_pct": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "peak_g": { "type": "number", "description": "Peak acceleration (g) for fall alerts" },
+        "lat": { "type": "number" },
+        "lon": { "type": "number" }
+      }
+    },
+    "Alert": {
+      "allOf": [{ "$ref": "#/$defs/AlertIn" }],
+      "type": "object",
+      "required": ["id", "status", "created_at"],
+      "properties": {
+        "id": { "type": "string" },
+        "status": { "enum": ["open", "acknowledged", "resolved"] },
+        "created_at": { "type": "string", "format": "date-time" },
+        "acknowledged_by": { "type": ["string", "null"] },
+        "resolved_note": { "type": ["string", "null"] }
+      }
+    },
+    "Heartbeat": {
+      "type": "object",
+      "required": ["device_id"],
+      "properties": {
+        "device_id": { "type": "string" },
+        "battery_pct": { "type": "integer" },
+        "wifi_rssi": { "type": "integer" },
+        "uptime_s": { "type": "integer" }
+      }
+    }
+  }
+}
