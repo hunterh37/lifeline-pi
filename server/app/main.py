@@ -9,6 +9,7 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from .models import (AckIn, Alert, AlertIn, Device, Heartbeat, PushRegistration,
                      ResolveIn, now)
 from .notifier import Notifier
+from .sonar import api as sonar
 
 app = FastAPI(title="Lifeline Relay", version="0.1.0")
 
@@ -17,6 +18,7 @@ devices: dict[str, Device] = {}
 notifier = Notifier()
 sockets: set[WebSocket] = set()
 OFFLINE_AFTER = timedelta(minutes=3)
+app.include_router(sonar.router)
 
 
 async def broadcast(event: str, data: dict):
@@ -29,6 +31,22 @@ async def broadcast(event: str, data: dict):
             dead.append(ws)
     for ws in dead:
         sockets.discard(ws)
+
+
+sonar.set_broadcaster(broadcast)
+
+
+@app.on_event("startup")
+async def _sonar_startup():
+    sonar.load_all()
+    asyncio.create_task(sonar.autosave_loop())
+
+
+@app.on_event("shutdown")
+def _sonar_shutdown():
+    for s in sonar.sessions.values():
+        if s.dirty:
+            sonar.save(s)
 
 
 @app.get("/health")

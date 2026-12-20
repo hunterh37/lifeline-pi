@@ -89,9 +89,16 @@ final class AlertStore: ObservableObject {
         switch head.event {
         case "alert": if let e = try? dec.decode(Envelope<LifeAlert>.self, from: data) { upsert(e.data) }
         case "device": if let e = try? dec.decode(Envelope<PiDevice>.self, from: data) { upsert(e.data) }
-        default: break
+        default:
+            // Forward everything else (e.g. "sonar") to other stores.
+            NotificationCenter.default.post(name: .lifelineSocketEvent, object: nil,
+                                            userInfo: ["event": head.event, "data": data])
         }
     }
+}
+
+extension Notification.Name {
+    static let lifelineSocketEvent = Notification.Name("lifelineSocketEvent")
 }
 
 enum Haptics {

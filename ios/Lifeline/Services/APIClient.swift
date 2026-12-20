@@ -55,6 +55,16 @@ final class APIClient {
         let _: R = try await request("push/register", method: "POST", body: ["token": token, "caregiver": caregiverName])
     }
 
+    // MARK: EchoStep sonar map
+
+    struct OK: Decodable { let ok: Bool? }
+
+    func sonarDevices() async throws -> [SonarDeviceSummary] { try await request("sonar") }
+    func sonarMap(_ id: String) async throws -> SonarMap { try await request("sonar/\(id)/map") }
+    func sonarReset(_ id: String) async throws { let _: OK = try await request("sonar/\(id)/reset", method: "POST", body: [:]) }
+    func sonarBaseline(_ id: String) async throws { let _: OK = try await request("sonar/\(id)/baseline", method: "POST", body: [:]) }
+    func sonarDemo(_ id: String) async throws { let _: OK = try await request("sonar/\(id)/demo", method: "POST", body: [:]) }
+
     func socketURL() -> URL {
         var c = URLComponents(url: baseURL.appending(path: "ws"), resolvingAgainstBaseURL: false)!
         c.scheme = (c.scheme == "https") ? "wss" : "ws"
