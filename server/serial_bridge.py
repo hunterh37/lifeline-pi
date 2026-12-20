@@ -87,8 +87,8 @@ def main():
     while True:
         buf += ser.read(4096)
         while b"\n" in buf:
-            raw, buf = buf.split(b"\n", 1)
-            line = raw.decode(errors="replace").strip()
+            chunk, buf = buf.split(b"\n", 1)
+            line = chunk.decode(errors="replace").strip()
             if line.startswith("S "):           # S idx t_us ax ay az (mg) gx gy gz (cdps) r1 r2 (mm)
                 p = line.split()
                 if len(p) == 12:
