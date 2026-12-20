@@ -7,6 +7,12 @@ set -euo pipefail
 cd "$(dirname "$0")"
 : "${WIFI_PASSWORD:?set WIFI_PASSWORD}"
 SSID="${WIFI_SSID:-$(ipconfig getsummary en0 | awk -F' : ' '/ SSID/{print $2}')}"
+# macOS hides the SSID from scripts (prints "<redacted>"); an iPhone hotspot is named after the phone
+if [ -z "$SSID" ] || [ "$SSID" = "<redacted>" ]; then
+  SSID="$(xcrun devicectl list devices 2>/dev/null | awk '/available \(paired\).*iPhone/ {print $1; exit}')"
+  [ -n "$SSID" ] || { echo "Can't read the Wi-Fi name: pass WIFI_SSID=..."; exit 1; }
+  echo "SSID hidden by macOS; using the paired iPhone's name as the hotspot SSID"
+fi
 IP="$(ipconfig getifaddr en0)"
 RELAY="${RELAY_URL:-http://$IP:8000}"
 DEVICE="${DEVICE_ID:-esp32-pendant-001}"

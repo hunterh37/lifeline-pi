@@ -300,12 +300,40 @@ static void sonarTick(uint32_t now) {
 
 // ── Network ─────────────────────────────────────────────────────────────
 static void wifiEnsure() {
-  if (WiFi.status() == WL_CONNECTED) return;
+  static bool started = false;
   static uint32_t lastTry = 0;
-  if (lastTry && millis() - lastTry < 10000) return;
+  wl_status_t st = WiFi.status();
+  if (st == WL_CONNECTED) return;
+  if (!started) {
+    started = true;
+    WiFi.mode(WIFI_STA);
+    WiFi.setAutoReconnect(true);
+    WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t info) {
+      Serial.printf("[wifi] disconnected, reason %d\n", info.wifi_sta_disconnected.reason);
+    }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+    WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t info) {
+      Serial.printf("[wifi] connected, IP %s\n", IPAddress(info.got_ip.ip_info.ip.addr).toString().c_str());
+    }, ARDUINO_EVENT_WIFI_STA_GOT_IP);
+    int n = WiFi.scanNetworks();
+    bool seen = false;
+    for (int i = 0; i < n; i++) {
+      if (WiFi.SSID(i) == WIFI_SSID) {
+        seen = true;
+        Serial.printf("[wifi] found %s: ch %d, rssi %d, auth %d\n", WIFI_SSID, (int)WiFi.channel(i), (int)WiFi.RSSI(i), (int)WiFi.encryptionType(i));
+      }
+    }
+    if (!seen) {
+      Serial.printf("[wifi] %s NOT visible. 2.4 GHz only: hotspot needs Maximize Compatibility. Seen:", WIFI_SSID);
+      for (int i = 0; i < n; i++) Serial.printf(" '%s'", WiFi.SSID(i).c_str());
+      Serial.println();
+    }
+    WiFi.scanDelete();
+  } else if (millis() - lastTry < 20000 || st == WL_IDLE_STATUS) {
+    return;                               // auto-reconnect is already trying
+  }
   lastTry = millis();
   Serial.printf("[wifi] connecting to %s\n", WIFI_SSID);
-  WiFi.mode(WIFI_STA);
+  WiFi.disconnect();
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 }
 
