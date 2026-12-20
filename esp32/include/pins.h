@@ -21,10 +21,13 @@
 #endif
 
 #else
-// ESP32-WROOM-32 DevKit. Avoid strapping pins 0, 12, 15 and input-only 34-39 for outputs.
-#define PIN_I2C_SDA     21   // IMU SDA
-#define PIN_I2C_SCL     22   // IMU SCL
-#define PIN_BUTTON      27   // SOS button to GND (internal pull-up)
+// ESP32-WROOM-32 DevKit (DOIT "ESP32 DEVKIT V1": pins printed D2, D13 ... D34).
+// Avoid strapping pins 0, 12, 15 and input-only 34-39 for outputs.
+#define PIN_I2C_SDA     21   // IMU SDA (D21)
+#define PIN_I2C_SCL     22   // IMU SCL (D22)
+#ifndef PIN_BUTTON
+#define PIN_BUTTON      27   // SOS button to GND (internal pull-up). esp32dev_shoe uses 0 = on-board BOOT button
+#endif
 #define PIN_LED          2   // on-board blue LED on most DevKits
 #define LED_IS_RGB       0
 #define PIN_BUZZER      25   // active buzzer +

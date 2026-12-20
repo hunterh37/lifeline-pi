@@ -4,7 +4,8 @@ Same job as the Pi firmware: SOS hold, 15 s cancel countdown, fall detection, re
 
 | Env | Board | What it does |
 |---|---|---|
-| `esp32s3_shoe` (default) | ESP32-S3 | **Smart shoe:** HC-SR04 at the toe warns of obstacles, BMI160 tracks strides and watches for falls |
+| `esp32dev_shoe` (default) | ESP32 DevKit V1 (WROOM-32, pins D13…D34) | Smart shoe with a BMI160: same features as below, BOOT button for SOS, blue LED for warnings. Soldered wiring: [`hardware/WIRING-ESP32-DEVKIT-SHOE.md`](../hardware/WIRING-ESP32-DEVKIT-SHOE.md) |
+| `esp32s3_shoe` | ESP32-S3 | **Smart shoe:** HC-SR04 at the toe warns of obstacles, BMI160 tracks strides and watches for falls |
 | `esp32s3` | ESP32-S3 | BMI160 pendant + HC-SR04 floor zone on one board |
 | `esp32s3_pendant` | ESP32-S3 | Wearable only (BMI160) |
 | `esp32s3_room` | ESP32-S3 | Fixed room node: HC-SR04 (+ optional wall SOS button), no IMU |

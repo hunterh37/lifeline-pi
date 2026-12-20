@@ -97,7 +97,9 @@ static void led(uint8_t r, uint8_t g, uint8_t b) {
 #if LED_IS_RGB
   neopixelWrite(PIN_LED, r, g, b);
 #else
-  digitalWrite(PIN_LED, c ? HIGH : LOW);
+  // Single-colour LED: only the bright red/yellow states (alerts, obstacle pulses) light it,
+  // so dim status colours (walking, calibrating) don't keep it on all the time.
+  digitalWrite(PIN_LED, r > 16 ? HIGH : LOW);
 #endif
 }
 
