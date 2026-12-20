@@ -15,7 +15,7 @@ from reportlab.pdfgen import canvas
 OUT = Path(__file__).resolve().parent / "Lifeline-Final-Demo-Plan.pdf"
 W, H = landscape(letter)
 M = 40
-TOTAL = 9
+TOTAL = 12
 
 SYS, SUP = "/System/Library/Fonts/", "/System/Library/Fonts/Supplemental/"
 for name, (path, idx) in {
@@ -171,7 +171,7 @@ def p_runshow(c):
         ("2:00", "2:20", "Save normal", "Tap the pin: baseline saved", "A: \u201cThis is how the room should look.\u201d"),
         ("2:20", "3:10", "Something changed", "Laundry basket placed; NEW hazard appears in the list", "C drops a basket on the path. B walks; the shoe buzzes twice, banner shows Trip warning."),
         ("3:10", "4:00", "Help, fast", "Alerts tab: SOS card with haptic; I\u2019m on it", "B holds the button 1 s, countdown beeps; A taps I\u2019m on it, shoe plays the chime."),
-        ("4:00", "4:30", "Under the hood", "Research Studio: live 100 Hz IMU + QC panel", "C: one architecture slide; it all runs on a $10 board."),
+        ("4:00", "4:30", "Your walk, scored", "Gait card: speed, cadence, stride, fall-risk band", "A: same walk, now a health reading. C flashes the Studio 100 Hz trace for 5 s."),
         ("4:30", "5:00", "Ask", "Closing slide: what\u2019s next, team, ask", "A ends on the one sentence. Then Q&A."),
     ]
     xs = [M, M + 58, M + 180, M + 410, W - M]
@@ -182,7 +182,7 @@ def p_runshow(c):
     rh = 46
     for i, (t0, t1, beat, screen, who) in enumerate(rows):
         y -= rh
-        wow = beat in ("Map the room", "Something changed", "Help, fast", "Save normal")
+        wow = beat in ("Map the room", "Something changed", "Help, fast", "Save normal", "Your walk, scored")
         card(c, M, y, W - 2 * M, rh - 6, fill=SOFT if wow else PANEL, r=8)
         text(c, xs[0] + 10, y + 22, t0, "GillSB", 12, INK)
         text(c, xs[0] + 10, y + 9, f"to {t1}", "Gill", 8.5, MUTED)
@@ -277,7 +277,7 @@ def p_features(c):
         c.line(x + 18, y + 62, x + cw - 18, y + 62)
         label(c, x + 18, y + 46, "Proves", PURPLE, 8)
         para(c, x + 18, y + 30, proves, "GillI", 11, INK, cw - 36)
-    text(c, M, 42, "Say it, don\u2019t demo it: fall detection (pendant mode only, heel strikes look like falls), APNs push, battery build.",
+    text(c, M, 42, "Say it, don\u2019t demo it: APNs push and the battery build. Shoe-mode fall check: see the new wow moments page.",
          "GillI", 9.5, MUTED)
 
 
@@ -314,7 +314,7 @@ def p_script(c):
         ("A  2:00", "We save this as normal. EchoStep now knows how this room should look."),
         ("A  2:20", "Now life happens. Someone leaves a basket on the floor\u2026 [shoe buzzes] That buzz is the warning. And the app marks it as new."),
         ("A  3:10", "If a fall still happens, B holds one button. [beeps] The family\u2019s phone lights up. One tap: I\u2019m on it. And B hears that help is coming."),
-        ("C  4:00", "Under the hood: a ten-dollar ESP32, sonar and a motion sensor at 100 samples a second, a relay that maps each step, and a native iPhone app."),
+        ("A  4:00", "And every step is also a health reading. Walking speed is one of the best predictors of falls. B walks at 0.9 metres a second, so the app says moderate risk, and tells the family why."),
         ("A  4:30", "Pendants answer the fall. EchoStep sees the trip first. Our next step is a pilot in senior living. Thank you."),
     ]
     y = 432
@@ -336,16 +336,17 @@ def p_risks(c):
         ("Phone not getting alerts", "Alerts use the WebSocket, not APNs; check Settings > Relay server and Reconnect. Fallback: show the alert on the API docs page."),
         ("Cloudflare tunnel URL changed", "Use the laptop\u2019s LAN IP on the hotspot instead; RELAY.md is updated with any new link."),
         ("Pod battery / loose wire", "Full power bank, spare pod flashed and tested, wires hot-glued at the headers."),
+        ("Phone voice not heard", "Phone volume up, ringer on, held near the mic. Settings > Voice toggle must be on. The banner still shows the same words."),
         ("Everything fails", "90 s screen recording of a perfect rehearsal, queued in a second tab. Say: \u201cHere it is from this morning.\u201d"),
     ]
-    y = 420
+    y = 432
     for risk, fix in rows:
-        card(c, M, y - 44, W - 2 * M, 48, r=8)
+        card(c, M, y - 44, W - 2 * M, 46, r=8)
         c.setFillColor(AMBER)
         c.roundRect(M, y - 44, 6, 48, 3, stroke=0, fill=1)
         para(c, M + 18, y - 16, risk, "GillSB", 12, INK, 220, 14)
         para(c, M + 260, y - 16, fix, "Gill", 10.5, INK, W - 2 * M - 280, 13)
-        y -= 54
+        y -= 50
 
 
 def p_prep(c):
@@ -393,11 +394,105 @@ def p_prep(c):
     ], cw - 36, size=9.5, gap=3)
 
 
+def p_wow(c):
+    page(c, 10, "09  \u00b7  New wow moments", "Built since the first plan, ready to show",
+         "Each one answers a question judges will ask. All four run on the live shoe; the trip-and-stop also runs from the demo walk.")
+    items = [
+        ("The phone speaks", AMBER, "Trip warning, out loud",
+         "When the shoe buzzes, the phone calmly says \u201cCareful: something new on the floor, about 60 cm ahead.\u201d No need to look at a screen.",
+         "Settings > Voice > Speak trip warnings (on by default)."),
+        ("Your walk, scored", PURPLE, "Gait card on the Map tab",
+         "Walking speed, cadence, stride length and stride rhythm, live, plus a fall-risk band with the reasons in plain words.",
+         "Bands from published cut-offs: speed under 0.8 m/s, rhythm variation over 4 %. A screening sign, not a diagnosis."),
+        ("Trip, then stillness", TEAL, "Shoe-mode fall check",
+         "A stumble is a jolt in mid-swing plus a stride cut short. If no steps follow for 30 s, the caregiver gets a fall alert, with no button pressed.",
+         "Fallback: POST /sonar/echostep-demo/demo?stumble=true; the alert lands about 30 s after the walk ends."),
+        ("Warned count", MUTED, "Proof it\u2019s working",
+         "The gait card counts the trip warnings given. \u201cThree warnings today\u201d is the line a family remembers.",
+         "Optional: let a judge walk one lap and read their own gait card."),
+    ]
+    cw = (W - 2 * M - 14) / 2
+    for i, (tag, col, name, what, how) in enumerate(items):
+        x = M + (i % 2) * (cw + 14)
+        y = 252 - (i // 2) * 186
+        card(c, x, y, cw, 174)
+        c.setFillColor(col)
+        c.roundRect(x, y + 166, cw, 8, 4, stroke=0, fill=1)
+        label(c, x + 18, y + 144, tag, col if col != MUTED else PURPLE)
+        text(c, x + 18, y + 120, name, "GillSB", 17, INK)
+        yy = para(c, x + 18, y + 98, what, "Gill", 11.5, INK, cw - 36, 15)
+        para(c, x + 18, min(yy - 4, y + 40), how, "GillI", 10, MUTED, cw - 36, 13)
+
+
+def p_hard(c):
+    page(c, 11, "10  \u00b7  Hard questions", "The five questions meant to sink us, and our answers",
+         "Answer in one breath, then point at something on screen. Never argue; agree with the worry, then show the proof.")
+    qs = [
+        ("\u201cIsn\u2019t this a parking sensor glued to a shoe? My phone has LiDAR.\u201d",
+         "The phone sits in a pocket; the shoe is at floor level, where trips start, every step, hands free. No camera ever enters the home. And it remembers what normal looks like.",
+         "New-object tag on the basket"),
+        ("\u201cDead reckoning drifts. Your map is garbage after a minute.\u201d",
+         "Every foot-flat resets velocity to zero (ZUPT), so error can\u2019t pile up. In our tests four laps close within 15 cm with under 5 % distance error. Multi-room re-anchoring is next.",
+         "Path line returns to start"),
+        ("\u201cA buzz in a shoe will startle an 80-year-old into falling.\u201d",
+         "Two short pulses a full stride (up to 0.9 m) early, plus calm spoken words on the phone. The whole design is seizure-safe: nothing flashes, no alarms. Testing with older adults is step one.",
+         "The phone speaking"),
+        ("\u201cFall detection is off in shoe mode. So it does nothing when someone falls?\u201d",
+         "Heel strikes look like falls, so the shoe asks a better question: was there a trip, and did walking stop? A stumble followed by 30 s of stillness alerts the family. The SOS button still works.",
+         "Fall alert after the trip"),
+        ("\u201cWho wears a brick on their shoe? Who pays for this?\u201d",
+         "Today\u2019s pod is a hackathon board; the battery build is designed and the goal is a clip the size of a tracker tag. Buyers: senior-living operators and home-care agencies. Gait speed gives clinicians a number they already use.",
+         "Gait card"),
+    ]
+    y = 432
+    for q, a, proof in qs:
+        card(c, M, y - 62, W - 2 * M, 66, r=8)
+        para(c, M + 16, y - 18, q, "GillI", 12, INK, 250, 14)
+        para(c, M + 284, y - 18, a, "Gill", 10.5, INK, W - 2 * M - 284 - 150, 13)
+        pill(c, W - M - 140, y - 24, proof, TEAL, size=8)
+        y -= 74
+    text(c, M, 42, "Who answers: A takes 1 and 5, B takes 3, C takes 2 and 4. Check the 15 cm / 5 % figures against make test before quoting them.",
+         "GillI", 9.5, MUTED)
+
+
+def p_next(c):
+    page(c, 12, "11  \u00b7  Next steps", "The obvious next moves, in order",
+         "When asked what is next, name the first item in each column. It shows we know where the hard parts are.")
+    cols = [
+        ("Before demo day", AMBER, [
+            "Walk the demo route 10 times on the real shoe; tune the 2.5 g stumble threshold so normal walking never triggers it.",
+            "Time a 10 m walk with a stopwatch and check it against the gait card speed.",
+            "Rehearse the trip-then-stillness beat with the simulated walk as a backup.",
+            "Pre-record the perfect run as the backup video.",
+        ]),
+        ("Next month", PURPLE, [
+            "Battery build (LiPo, charger, boost) in a printed clip enclosure.",
+            "Push notifications (APNs) so alerts arrive with the app closed.",
+            "Daily and weekly gait trend for the family: \u201cwalking 8 % slower than last week\u201d.",
+            "Second shoe for left/right symmetry, a strong fall-risk signal.",
+        ]),
+        ("Next quarter", TEAL, [
+            "Usability sessions with older adults: buzz strength, voice wording, fit.",
+            "Collect labelled trips in the Research Studio; train a learned stumble model.",
+            "Multi-room maps with re-anchoring at doorways.",
+            "Pilot with one senior-living partner; measure warnings, stumbles and falls.",
+        ]),
+    ]
+    cw = (W - 2 * M - 2 * 16) / 3
+    for i, (head, col, pts) in enumerate(cols):
+        x = M + i * (cw + 16)
+        card(c, x, 60, cw, 370)
+        c.setFillColor(col)
+        c.roundRect(x, 422, cw, 8, 4, stroke=0, fill=1)
+        label(c, x + 18, 398, head, col)
+        bullets(c, x + 18, 374, pts, cw - 36, size=11, gap=8, dot=col)
+
+
 def main():
     c = canvas.Canvas(str(OUT), pagesize=(W, H))
     c.setTitle("EchoStep: Final Demo Plan")
     c.setAuthor("Lifeline team")
-    for fn in (p_cover, p_story, p_runshow, p_stage, p_features, p_brainstorm, p_script, p_risks, p_prep):
+    for fn in (p_cover, p_story, p_runshow, p_stage, p_features, p_brainstorm, p_script, p_risks, p_prep, p_wow, p_hard, p_next):
         fn(c)
         c.showPage()
     c.save()
