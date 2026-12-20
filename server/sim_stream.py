@@ -50,7 +50,7 @@ def main():
 
     rng = random.Random(1)
     http = httpx.Client(base_url=a.server, timeout=5, headers={"X-Stream-Token": a.token} if a.token else {})
-    boot = rng.getrandbits(32)
+    boot = random.SystemRandom().getrandbits(32)   # NOT from the seeded rng: a restarted simulator must look like a reboot
     idx, start = 0, time.monotonic()
     next_t = start
     batch: list[list[float]] = []

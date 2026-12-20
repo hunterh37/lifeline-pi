@@ -1,5 +1,7 @@
 // Relay API client: device list (HTTP) and live sample stream (WebSocket, auto-reconnect).
 
+import { runLive, type LiveEvent, type LiveStatus } from "./liveSocket";
+
 export interface StreamQc {
   window_s: number;
   samples: number;
@@ -83,49 +85,44 @@ export function liveUrl(c: RelayConfig, deviceId: string) {
   return u.toString();
 }
 
-export type LiveStatus = "connecting" | "open" | "closed" | "refused";
+export type { LiveStatus } from "./liveSocket";
 
 export interface LiveHandlers {
-  onSamples: (e: SamplesEvent) => void;
+  /** arrivalHostMs: host-clock time (epoch ms) at which the batch reached this computer. */
+  onSamples: (e: SamplesEvent, arrivalHostMs: number) => void;
   onStats: (s: StreamSummary) => void;
   onStatus: (s: LiveStatus) => void;
 }
 
-/** Subscribes to one device; reconnects with backoff. Returns a function that closes it. */
+/** Subscribes to one device; reconnects with backoff. Returns a function that closes it.
+ *  The socket lives in a Web Worker so arrival times are not delayed by a busy page; if the
+ *  worker cannot be created the socket runs on the page instead. */
 export function subscribe(c: RelayConfig, deviceId: string, h: LiveHandlers): () => void {
-  let ws: WebSocket | null = null;
-  let stopped = false;
-  let delay = 500;
-  let ping: number | undefined;
-  let retry: number | undefined;
-
-  const connect = () => {
-    h.onStatus("connecting");
-    ws = new WebSocket(liveUrl(c, deviceId));
-    ws.onopen = () => {
-      delay = 500;
-      h.onStatus("open");
-      ping = window.setInterval(() => ws?.readyState === WebSocket.OPEN && ws.send("ping"), 20000);
-    };
-    ws.onmessage = (m) => {
-      const msg = JSON.parse(m.data);
-      if (msg.event === "samples") h.onSamples(msg);
-      else if (msg.event === "stats") h.onStats(msg.data);
-    };
-    ws.onclose = (ev) => {
-      window.clearInterval(ping);
-      if (stopped) return;
-      if (ev.code === 4401) { h.onStatus("refused"); return; }
-      h.onStatus("closed");
-      retry = window.setTimeout(connect, delay);
-      delay = Math.min(delay * 2, 10000);
-    };
+  const url = liveUrl(c, deviceId);
+  const dispatch = (e: LiveEvent) => {
+    if (e.type === "samples") h.onSamples(e.data, e.arrival);
+    else if (e.type === "stats") h.onStats(e.data);
+    else h.onStatus(e.status);
   };
-  connect();
+  let worker: Worker;
+  try {
+    worker = new Worker(new URL("./relayWorker.ts", import.meta.url), { type: "module" });
+  } catch {
+    return runLive(url, dispatch);
+  }
+  let closed = false;
+  let fallbackStop: (() => void) | null = null;
+  worker.onmessage = (m: MessageEvent<LiveEvent>) => { if (!closed) dispatch(m.data); };
+  worker.onerror = () => {                       // worker script failed to load: run on the page
+    if (closed || fallbackStop) return;
+    worker.terminate();
+    fallbackStop = runLive(url, dispatch);
+  };
+  worker.postMessage({ cmd: "open", url });
   return () => {
-    stopped = true;
-    window.clearTimeout(retry);
-    window.clearInterval(ping);
-    ws?.close();
+    closed = true;
+    if (fallbackStop) { fallbackStop(); return; }
+    worker.postMessage({ cmd: "close" });
+    setTimeout(() => worker.terminate(), 500);
   };
 }

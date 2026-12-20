@@ -81,3 +81,34 @@ button.primary { background: var(--indigo); border-color: var(--indigo); color: 
 .badge.warn { color: var(--warning); background: color-mix(in srgb, var(--amber) 14%, transparent); }
 .badge.fail { color: var(--indigo); background: var(--amber); border-color: var(--amber); } /* attention = solid amber + words, no red */
 .badge.info { color: var(--text-secondary); }
+
+/* camera + session recording. Follows the Steady rules above: amber for attention, nothing blinks. */
+h3 .spacer { flex: 1; }
+h3 button, h3 .rec { text-transform: none; letter-spacing: 0; font-size: 13px; font-family: inherit; }
+.session-row { display: grid; grid-template-columns: minmax(280px, 420px) 1fr; gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .session-row { grid-template-columns: 1fr; } }
+.camera-view { position: relative; background: #14152b; border-radius: 10px; overflow: hidden; aspect-ratio: 4 / 3; }
+.camera-view canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+.camera-off { position: absolute; inset: 0; display: grid; place-items: center; color: #c9c7e3; }
+.camera-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0 4px; }
+button:disabled, input:disabled, select:disabled { opacity: 0.5; cursor: not-allowed; }
+button.primary.stop { background: var(--amber); border-color: var(--amber); color: var(--indigo); }
+.rec { display: inline-flex; align-items: center; gap: 7px; color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+.rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 28%, transparent); } /* steady, never a blink */
+.notice { border: 1px solid var(--amber); background: color-mix(in srgb, var(--amber) 14%, transparent); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; }
+.notice strong { display: block; }
+.session-form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin-bottom: 6px; }
+.session-form label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-secondary); }
+.session-form label input, .session-form label select { color: var(--text-primary); font-size: 14px; }
+.session-form label.grow { flex: 1 1 160px; }
+.session-form label.check { flex-direction: row; align-items: center; gap: 6px; color: var(--text-primary); font-size: 13px; }
+.session-form label.check input { padding: 0; }
+.labels { border-top: 1px solid var(--border); padding-top: 8px; display: grid; gap: 8px; }
+.label-buttons { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 3px; }
+.label-buttons button { padding: 5px 10px; font-weight: 500; }
+.label-buttons button.active { background: var(--purple); border-color: var(--purple); color: var(--on-accent); }
+.label-buttons button.fall { border-color: var(--amber); }
+.label-buttons button.device_only { border-style: dashed; }
+kbd { font: 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; margin-right: 3px; color: var(--text-secondary); }
+button.active kbd { color: inherit; border-color: currentColor; }
+.session-result { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 10px; }

@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import CameraPanel, { type CameraHandle } from "./camera/CameraPanel";
+import type { ObfuscationMode } from "./camera/obfuscate";
 import LivePlot from "./LivePlot";
 import { overall, qcChecks, type Level } from "./qc";
 import {
@@ -6,6 +8,8 @@ import {
   type LiveStatus, type RelayConfig, type StreamSummary,
 } from "./relay";
 import { SeriesBuffer } from "./series";
+import { SessionRecorder } from "./session/recorder";
+import SessionPanel from "./session/SessionPanel";
 
 const ICON: Record<Level, string> = { ok: "✓", warn: "!", fail: "✕", info: "i" };
 const WORD: Record<Level, string> = { ok: "OK", warn: "Check", fail: "Problem", info: "Info" };
@@ -20,6 +24,13 @@ function Settings({ cfg, onSave }: { cfg: RelayConfig; onSave: (c: RelayConfig) 
       <button type="submit" className="primary">Connect</button>
     </form>
   );
+}
+
+/** "45 s", "4 min", "2 h": rough age for the not-sending notice. */
+function ago(seconds: number): string {
+  if (seconds < 90) return `${Math.round(seconds)} s`;
+  if (seconds < 5400) return `${Math.round(seconds / 60)} min`;
+  return `${Math.round(seconds / 3600)} h`;
 }
 
 function QcPanel({ s }: { s: StreamSummary | null }) {
@@ -61,6 +72,12 @@ export default function App() {
   const [windowS, setWindowS] = useState(10);
   const [paused, setPaused] = useState(false);
   const buffer = useMemo(() => new SeriesBuffer(100 * 60), [selected]);
+  const camera = useRef<CameraHandle>(null);
+  const [camMode, setCamMode] = useState<ObfuscationMode>("pixelated");
+  const [camRunning, setCamRunning] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const recorder = useMemo(() => new SessionRecorder(), []);
+  const onPose = useCallback((t: number, lm: Float32Array | null) => recorder.addPose(t, lm), [recorder]);
 
   useEffect(() => {
     let alive = true;
@@ -84,11 +101,19 @@ export default function App() {
     if (!selected) return;
     setStats(null);
     return subscribe(cfg, selected, {
-      onSamples: (e) => buffer.push(e),
+      onSamples: (e, arrival) => { buffer.push(e); recorder.addSamples(e, arrival); },
       onStats: setStats,
       onStatus: setStatus,
     });
-  }, [cfg, selected, buffer]);
+  }, [cfg, selected, buffer, recorder]);
+
+  // The polled device list is the relay's current word on whether a device is sending. The
+  // WebSocket only brings statistics while batches arrive, so on its own it would keep saying
+  // "live" after a device went quiet.
+  const polled = devices.find((d) => d.device_id === selected) ?? null;
+  const wsStats = stats && stats.device_id === selected ? stats : null;
+  const shown = polled && !polled.live ? polled : wsStats ?? polled;
+  const quietFor = polled && !polled.live && polled.last_recv ? Math.max(0, Date.now() / 1000 - polled.last_recv) : null;
 
   return (
     <div className="app viz-root">
@@ -110,7 +135,8 @@ export default function App() {
           <ul className="devices">
             {devices.map((d) => (
               <li key={d.device_id}>
-                <button className={d.device_id === selected ? "active" : ""} onClick={() => setSelected(d.device_id)}>
+                <button className={d.device_id === selected ? "active" : ""} onClick={() => setSelected(d.device_id)}
+                  disabled={recording && d.device_id !== selected} title={recording ? "Stop the recording to switch device" : ""}>
                   <span className={`dot ${d.live ? "ok" : "off"}`} aria-hidden /> {d.device_id}
                   <span className="muted small"> {d.live ? "live" : "idle"} · {d.imu}</span>
                 </button>
@@ -132,6 +158,28 @@ export default function App() {
             </label>
             <button onClick={() => setPaused((p) => !p)}>{paused ? "Resume" : "Pause"}</button>
           </div>
+          {listError && (
+            <div className="notice" role="status">
+              <strong>The relay cannot be reached.</strong>
+              <span className="small">{listError}. Its address changes when the tunnel restarts: check RELAY.md in the repo and paste the new link in the header.</span>
+            </div>
+          )}
+          {!listError && polled && !polled.live && (
+            <div className="notice" role="status">
+              <strong>{polled.device_id} is not sending.</strong>
+              <span className="small">
+                {polled.last_recv
+                  ? `Last data reached the relay at ${new Date(polled.last_recv * 1000).toLocaleTimeString()} (about ${ago(quietFor ?? 0)} ago).`
+                  : "The relay has not received data from it."}
+                {" "}The relay itself is reachable, so check the device: power and its Wi-Fi link. The plots below are frozen at the last data.
+              </span>
+            </div>
+          )}
+          <div className="session-row">
+            <CameraPanel ref={camera} mode={camMode} onMode={setCamMode} onPose={onPose} onRunning={setCamRunning} locked={recording} />
+            <SessionPanel recorder={recorder} camera={camera} cameraRunning={camRunning} onRecording={setRecording}
+              device={shown} />
+          </div>
           {selected && (
             <>
               <LivePlot key={`a-${selected}`} title="Acceleration" unit="g" buffer={buffer} windowS={windowS} paused={paused}
@@ -147,7 +195,7 @@ export default function App() {
                   { ch: "gy", label: "y", colorVar: "--series-2" },
                   { ch: "gz", label: "z", colorVar: "--series-3" },
                 ]} />
-              <QcPanel s={stats} />
+              <QcPanel s={shown} />
               <p className="muted small">
                 Gaps in the lines are lost samples, not zero values. Time axis is the device clock, newest sample at 0.
               </p>
