@@ -112,14 +112,24 @@ const uint8_t CMD_RESET = 0xB6, CMD_ACC_NORMAL = 0x11, CMD_GYR_NORMAL = 0x15, CM
 const float ACC_LSB_PER_G = 2048.0f, GYR_LSB_PER_DPS = 16.4f;
 }  // namespace bmi
 
+// Config writes made while the BMI160 is in suspend mode need >= 450 us between them or they are
+// silently dropped (datasheet 3.2.4). A dropped ACC_RANGE leaves the default +-2 g, so every sample
+// reads 8x too large and the sonar mapper never sees the shoe at rest. Wake first, then write each
+// register with a gap and read it back.
+static bool bmiSet(uint8_t a, uint8_t reg, uint8_t val) {
+  for (int i = 0; i < 5; i++) {
+    i2cWrite(a, reg, val);
+    delay(2);
+    if (i2cRead8(a, reg) == val) return true;
+  }
+  Serial.printf("[imu] BMI160 reg 0x%02X stuck (want 0x%02X, read 0x%02X)\n", reg, val, i2cRead8(a, reg));
+  return false;
+}
+
 static bool bmiBegin(uint8_t a) {
   i2cWrite(a, bmi::CMD, bmi::CMD_RESET);
   delay(100);
   if (i2cRead8(a, bmi::CHIP_ID) != bmi::CHIP_ID_VAL) return false;
-  i2cWrite(a, bmi::ACC_CONF, bmi::CONF_100HZ_NORMAL);
-  i2cWrite(a, bmi::ACC_RANGE, bmi::RANGE_16G);
-  i2cWrite(a, bmi::GYR_CONF, bmi::CONF_100HZ_NORMAL);
-  i2cWrite(a, bmi::GYR_RANGE, bmi::RANGE_2000DPS);
   i2cWrite(a, bmi::CMD, bmi::CMD_ACC_NORMAL);
   delay(10);
   i2cWrite(a, bmi::CMD, bmi::CMD_GYR_NORMAL);
@@ -127,8 +137,12 @@ static bool bmiBegin(uint8_t a) {
   int pmu = i2cRead8(a, bmi::PMU_STATUS);
   if (pmu != 0x14) Serial.printf("[imu] BMI160 PMU_STATUS 0x%02X (want 0x14: acc+gyr normal), ERR 0x%02X\n",
                                  pmu, i2cRead8(a, bmi::ERR));
-  i2cWrite(a, bmi::FIFO_CFG1, bmi::FIFO_GYR_ACC_HEADER);
+  bool ok = bmiSet(a, bmi::ACC_CONF, bmi::CONF_100HZ_NORMAL) & bmiSet(a, bmi::ACC_RANGE, bmi::RANGE_16G) &
+            bmiSet(a, bmi::GYR_CONF, bmi::CONF_100HZ_NORMAL) & bmiSet(a, bmi::GYR_RANGE, bmi::RANGE_2000DPS) &
+            bmiSet(a, bmi::FIFO_CFG1, bmi::FIFO_GYR_ACC_HEADER);
+  if (!ok) Serial.println("[imu] BMI160 config incomplete: readings may be mis-scaled");
   i2cWrite(a, bmi::CMD, bmi::CMD_FIFO_FLUSH);
+  delay(2);
   return true;
 }
 
