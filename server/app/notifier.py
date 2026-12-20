@@ -30,9 +30,17 @@ class Notifier:
 
     async def alert(self, alert: Alert):
         title = TITLES.get(alert.kind, "Lifeline alert")
+        if alert.kind == "fall" and alert.confidence == "low":
+            title = "Possible fall"
         body = f"{alert.device_id} needs help"
+        if alert.source == "room_sensor":
+            body = f"Room sensor near {alert.device_id}: someone went down and has not got up"
+        elif alert.source == "shoe":
+            body = f"{alert.device_id}: walking stopped suddenly and the shoe is lying still on its side"
         if alert.peak_g:
             body += f" (impact {alert.peak_g:.1f}g)"
+        if alert.confidence == "high" and alert.source == "imu":
+            body += ", confirmed by room sensor"
         if not self.tokens:
             log.warning("PUSH (no devices registered): %s — %s", title, body)
             return

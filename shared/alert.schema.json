@@ -13,8 +13,15 @@
         "battery_pct": { "type": "integer", "minimum": 0, "maximum": 100 },
         "peak_g": { "type": "number", "description": "Peak acceleration (g) for fall alerts" },
         "lat": { "type": "number" },
-        "lon": { "type": "number" }
+        "lon": { "type": "number" },
+        "source": { "type": "string", "description": "imu | button | room_sensor | simulated" },
+        "confidence": { "enum": ["low", "medium", "high"] },
+        "zone": { "$ref": "#/$defs/Zone" }
       }
+    },
+    "Zone": {
+      "enum": ["unknown", "empty", "low", "mid", "tall"],
+      "description": "HC-SR04 floor-zone state: what is under the room sensor"
     },
     "Alert": {
       "allOf": [{ "$ref": "#/$defs/AlertIn" }],
@@ -35,7 +42,11 @@
         "device_id": { "type": "string" },
         "battery_pct": { "type": "integer" },
         "wifi_rssi": { "type": "integer" },
-        "uptime_s": { "type": "integer" }
+        "uptime_s": { "type": "integer" },
+        "zone": { "$ref": "#/$defs/Zone" },
+        "steps": { "type": "integer", "description": "Smart shoe: steps since boot" },
+        "stride_s": { "type": "number", "description": "Smart shoe: smoothed stride time (s)" },
+        "obstacle_alerts": { "type": "integer", "description": "Smart shoe: obstacle warnings since boot" }
       }
     }
   }

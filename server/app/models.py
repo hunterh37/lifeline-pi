@@ -8,6 +8,8 @@ from pydantic import BaseModel, Field
 
 AlertKind = Literal["sos", "fall", "inactivity", "low_battery"]
 AlertStatus = Literal["open", "acknowledged", "resolved"]
+Confidence = Literal["low", "medium", "high"]
+Zone = Literal["unknown", "empty", "low", "mid", "tall"]
 
 
 def now() -> datetime:
@@ -22,6 +24,12 @@ class AlertIn(BaseModel):
     peak_g: Optional[float] = None
     lat: Optional[float] = None
     lon: Optional[float] = None
+    # What raised it: "imu" (pendant), "button", "room_sensor" (HC-SR04 floor zone) or "simulated".
+    source: Optional[str] = None
+    # How sure the device is; a pendant fall the room sensor also saw is "high".
+    confidence: Optional[Confidence] = None
+    # Floor-zone state at the time, when the device has a room sensor.
+    zone: Optional[Zone] = None
 
 
 class Alert(AlertIn):
@@ -37,12 +45,21 @@ class Heartbeat(BaseModel):
     battery_pct: Optional[int] = None
     wifi_rssi: Optional[int] = None
     uptime_s: Optional[int] = None
+    zone: Optional[Zone] = None
+    # Smart shoe: gait trend (slower strides = rising fall risk) and how often obstacles were flagged.
+    steps: Optional[int] = None
+    stride_s: Optional[float] = None
+    obstacle_alerts: Optional[int] = None
 
 
 class Device(BaseModel):
     device_id: str
     last_seen: datetime
     battery_pct: Optional[int] = None
+    zone: Optional[Zone] = None
+    steps: Optional[int] = None
+    stride_s: Optional[float] = None
+    obstacle_alerts: Optional[int] = None
     online: bool = True
 
 

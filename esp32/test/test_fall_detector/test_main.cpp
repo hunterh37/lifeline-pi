@@ -33,10 +33,31 @@ void test_ignores_jump_then_walking() {
   TEST_ASSERT_EQUAL(0, feed(d, segs, 3));
 }
 
+void test_tilt_check_rejects_upright_landing() {
+  FallConfig c;
+  c.minTiltDeg = 45;
+  FallDetector d(c);
+  S segs[] = {{0, 0, 1, 25}, {0, 0, 0.1f, 15}, {2, 2, 2, 2}, {0, 0, 1, 150}};
+  TEST_ASSERT_EQUAL(0, feed(d, segs, 4));
+  TEST_ASSERT_TRUE(d.takeRejected());
+  TEST_ASSERT_FALSE(d.takeRejected());   // reported once
+}
+
+void test_tilt_check_accepts_upright_to_lying() {
+  FallConfig c;
+  c.minTiltDeg = 45;
+  FallDetector d(c);
+  S segs[] = {{0, 0, 1, 25}, {0, 0, 0.1f, 15}, {2, 2, 2, 2}, {1, 0, 0, 150}};
+  TEST_ASSERT_EQUAL(1, feed(d, segs, 4));
+  TEST_ASSERT_TRUE(d.tiltDeg() > 80);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_detects_fall);
   RUN_TEST(test_ignores_impact_without_freefall);
   RUN_TEST(test_ignores_jump_then_walking);
+  RUN_TEST(test_tilt_check_rejects_upright_landing);
+  RUN_TEST(test_tilt_check_accepts_upright_to_lying);
   return UNITY_END();
 }

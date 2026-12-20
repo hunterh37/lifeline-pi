@@ -38,7 +38,8 @@ def health():
 
 @app.post("/devices/{device_id}/heartbeat", response_model=Device)
 async def heartbeat(device_id: str, hb: Heartbeat):
-    d = Device(device_id=device_id, last_seen=now(), battery_pct=hb.battery_pct)
+    d = Device(device_id=device_id, last_seen=now(), battery_pct=hb.battery_pct, zone=hb.zone,
+               steps=hb.steps, stride_s=hb.stride_s, obstacle_alerts=hb.obstacle_alerts)
     devices[device_id] = d
     await broadcast("device", d.model_dump())
     return d
