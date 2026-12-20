@@ -7,6 +7,11 @@ DevKit silkscreen (`D18` = GPIO18). Source of truth: [`esp32/include/pins.h`](..
 
 ![EchoStep wiring map](wiring-echostep.svg)
 
+**IMU: the firmware auto-detects a BMI160, LSM6DS3 or MPU-6050** on the same four wires (3V3, GND,
+SDA GPIO21, SCL GPIO22). A **BMI160** breakout also needs **CS → 3V3** (keeps it in I2C mode) and
+**SDO → GND** (address 0x68; SDO → 3V3 gives 0x69, also detected). Full ESP32 + BMI160 + HC-SR04
+diagram: [`ESP32-WIRING.svg`](ESP32-WIRING.svg) ([PNG](ESP32-WIRING.png)).
+
 ## Sonar sensor 1 (toe, required for EchoStep)
 
 Mount on the toe, beam pointing forward and tilted **15° down**, about 25 cm in front of the IMU.
@@ -55,7 +60,7 @@ map. The firmware fires the two sonars alternately so they don't hear each other
 | Part | ESP32 pin | Notes |
 |---|---|---|
 | MPU-6050 VCC / GND | 3V3 / GND | |
-| MPU-6050 SDA / SCL | GPIO21 / GPIO22 | I2C 0x68. On the shoe: flat on the heel pod, printed **X arrow toward the toe** (else remap in `pins.h`) |
+| IMU SDA / SCL (MPU-6050 or BMI160) | GPIO21 / GPIO22 | I2C 0x68. On the shoe: flat on the heel pod, printed **X arrow toward the toe** (else remap in `pins.h`) |
 | SOS button | GPIO27 → button → GND | Internal pull-up. Hold 1 s = SOS, tap = cancel the countdown |
 | LED | GPIO2 | On-board blue LED on most DevKits |
 | Active buzzer | GPIO25 → buzzer(+), buzzer(−) → GND | Countdown beeps, "help is coming" chime, trip-warning double buzz |

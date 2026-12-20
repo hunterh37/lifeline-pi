@@ -4,7 +4,7 @@ import SwiftUI
 @MainActor
 final class AlertStore: ObservableObject {
     @Published var alerts: [LifeAlert] = []
-    @Published var devices: [PiDevice] = []
+    @Published var devices: [LifelineDevice] = []
     @Published var connected = false
     @Published var lastError: String?
 
@@ -47,7 +47,7 @@ final class AlertStore: ObservableObject {
         }
     }
 
-    private func upsert(_ device: PiDevice) {
+    private func upsert(_ device: LifelineDevice) {
         if let i = devices.firstIndex(where: { $0.id == device.id }) { devices[i] = device } else { devices.append(device) }
     }
 
@@ -88,10 +88,17 @@ final class AlertStore: ObservableObject {
         guard let head = try? dec.decode(SocketEvent.self, from: data) else { return }
         switch head.event {
         case "alert": if let e = try? dec.decode(Envelope<LifeAlert>.self, from: data) { upsert(e.data) }
-        case "device": if let e = try? dec.decode(Envelope<PiDevice>.self, from: data) { upsert(e.data) }
-        default: break
+        case "device": if let e = try? dec.decode(Envelope<LifelineDevice>.self, from: data) { upsert(e.data) }
+        default:
+            // Forward everything else (e.g. "sonar") to other stores.
+            NotificationCenter.default.post(name: .lifelineSocketEvent, object: nil,
+                                            userInfo: ["event": head.event, "data": data])
         }
     }
+}
+
+extension Notification.Name {
+    static let lifelineSocketEvent = Notification.Name("lifelineSocketEvent")
 }
 
 enum Haptics {

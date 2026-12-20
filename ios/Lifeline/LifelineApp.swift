@@ -5,11 +5,15 @@ import UserNotifications
 struct LifelineApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @StateObject private var store = AlertStore()
+    @StateObject private var sonar = SonarStore()
+
+    init() { Brand.applyAppearance() }
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environmentObject(store)
+                .environmentObject(sonar)
                 .task { await store.start() }
         }
     }

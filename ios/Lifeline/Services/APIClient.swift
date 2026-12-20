@@ -14,7 +14,9 @@ final class APIClient {
         let d = JSONDecoder()
         d.keyDecodingStrategy = .convertFromSnakeCase
         d.dateDecodingStrategy = .custom { decoder in
-            let s = try decoder.singleValueContainer().decode(String.self)
+            // REST sends "2026-12-20T21:32:09.67Z"; the websocket (json.dumps default=str) sends
+            // "2026-12-20 21:32:09.67+00:00". Accept both so live updates aren't silently dropped.
+            let s = try decoder.singleValueContainer().decode(String.self).replacingOccurrences(of: " ", with: "T")
             let f = ISO8601DateFormatter()
             f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
             if let date = f.date(from: s) { return date }
@@ -40,7 +42,7 @@ final class APIClient {
     }
 
     func alerts() async throws -> [LifeAlert] { try await request("alerts") }
-    func devices() async throws -> [PiDevice] { try await request("devices") }
+    func devices() async throws -> [LifelineDevice] { try await request("devices") }
 
     func acknowledge(_ id: String) async throws -> LifeAlert {
         try await request("alerts/\(id)/ack", method: "POST", body: ["caregiver": caregiverName])
@@ -54,6 +56,16 @@ final class APIClient {
         struct R: Decodable { let registered: Bool }
         let _: R = try await request("push/register", method: "POST", body: ["token": token, "caregiver": caregiverName])
     }
+
+    // MARK: EchoStep sonar map
+
+    struct OK: Decodable { let ok: Bool? }
+
+    func sonarDevices() async throws -> [SonarDeviceSummary] { try await request("sonar") }
+    func sonarMap(_ id: String) async throws -> SonarMap { try await request("sonar/\(id)/map") }
+    func sonarReset(_ id: String) async throws { let _: OK = try await request("sonar/\(id)/reset", method: "POST", body: [:]) }
+    func sonarBaseline(_ id: String) async throws { let _: OK = try await request("sonar/\(id)/baseline", method: "POST", body: [:]) }
+    func sonarDemo(_ id: String) async throws { let _: OK = try await request("sonar/\(id)/demo", method: "POST", body: [:]) }
 
     func socketURL() -> URL {
         var c = URLComponents(url: baseURL.appending(path: "ws"), resolvingAgainstBaseURL: false)!

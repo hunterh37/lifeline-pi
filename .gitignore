@@ -15,3 +15,6 @@ device/config.toml
 esp32/.pio/
 esp32/include/secrets.h
 .vscode/
+
+# Sonar maps (runtime data)
+server/data/
